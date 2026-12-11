@@ -1,15 +1,20 @@
-package config
+package logger
 
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
 
-// flowYAMLLogValue is shown as flow YAML by [log/slog.TextHandler],
-// and as plain JSON by [log/slog.JSONHandler].
+// FlowYAMLValue returns a value that is shown as flow YAML by [slog.TextHandler],
+// and as plain JSON by [slog.JSONHandler].
+func FlowYAMLValue(v any) slog.Value {
+	return slog.AnyValue(flowYAMLLogValue{v})
+}
+
 type flowYAMLLogValue struct {
 	value any
 }
