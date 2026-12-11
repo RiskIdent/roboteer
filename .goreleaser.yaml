@@ -24,7 +24,7 @@ builds:
       - >-
         -s
         -w
-        -X github.com/RiskIdent/roboteer/internal/version.version={{.Tag}}
+        -X github.com/RiskIdent/roboteer/v2/internal/version.version={{.Tag}}
     ignore:
       - goos: windows
         goarch: "arm64"
@@ -35,8 +35,8 @@ kos:
     platforms:
       - linux/amd64
       - linux/arm64
-    repositories: [ghcr.io/riskident]
-    base_import_paths: true
+    repositories: [ghcr.io/riskident/roboteer]
+    bare: true
     labels:
       org.opencontainers.image.title: Roboteer
       org.opencontainers.image.source: https://github.com/RiskIdent/roboteer
