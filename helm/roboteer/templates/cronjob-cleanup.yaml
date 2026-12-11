@@ -2,9 +2,9 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ include "harbor-roboteer.cleanupFullname" . }}
+  name: {{ include "roboteer.cleanupFullname" . }}
   labels:
-    {{- include "harbor-roboteer.labels" . | nindent 4 }}
+    {{- include "roboteer.labels" . | nindent 4 }}
     app.kubernetes.io/component: cleanup
     {{- with .Values.cleanup.cronjobLabels }}
     {{- toYaml . | nindent 4 }}
@@ -19,7 +19,7 @@ spec:
   jobTemplate:
     metadata:
       labels:
-        {{- include "harbor-roboteer.labels" . | nindent 8 }}
+        {{- include "roboteer.labels" . | nindent 8 }}
         app.kubernetes.io/component: cleanup
         {{- with .Values.cleanup.jobLabels }}
         {{- toYaml . | nindent 8 }}
@@ -36,7 +36,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           labels:
-            {{- include "harbor-roboteer.cleanupSelectorLabels" . | nindent 12 }}
+            {{- include "roboteer.cleanupSelectorLabels" . | nindent 12 }}
             {{- with .Values.commonLabels }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -49,7 +49,7 @@ spec:
           imagePullSecrets:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          serviceAccountName: {{ include "harbor-roboteer.serviceAccountName" . }}
+          serviceAccountName: {{ include "roboteer.serviceAccountName" . }}
           automountServiceAccountToken: false
           {{- with .Values.podSecurityContext }}
           securityContext:
@@ -70,7 +70,7 @@ spec:
                 - --{{ $flag }}={{ . }}
                 {{- end }}
                 {{- end }}
-              {{- with include "harbor-roboteer.env" . | trim }}
+              {{- with include "roboteer.env" . | trim }}
               env:
                 {{- . | nindent 16 }}
               {{- end }}

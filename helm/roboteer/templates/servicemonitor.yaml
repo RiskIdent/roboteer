@@ -2,16 +2,16 @@
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "harbor-roboteer.fullname" . }}
+  name: {{ include "roboteer.fullname" . }}
   labels:
-    {{- include "harbor-roboteer.labels" . | nindent 4 }}
+    {{- include "roboteer.labels" . | nindent 4 }}
     {{- with .Values.metrics.serviceMonitor.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   selector:
     matchLabels:
-      {{- include "harbor-roboteer.selectorLabels" . | nindent 6 }}
+      {{- include "roboteer.selectorLabels" . | nindent 6 }}
   endpoints:
     - port: metrics
       path: /metrics

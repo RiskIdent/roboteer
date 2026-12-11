@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	promversion "github.com/prometheus/common/version"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -38,12 +38,12 @@ func addCommonFlags(flags *pflag.FlagSet) {
 
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
-	Use:   "harbor-roboteer",
+	Use:   "roboteer",
 	Short: "Create Harbor robot accounts from OIDC tokens.",
-	Long: `harbor-roboteer creates Harbor robot accounts for workloads presenting valid
+	Long: `Roboteer creates Harbor robot accounts for workloads presenting valid
 OIDC tokens. The configured policy maps token claims to account permissions.`,
 	Example: `# start the API
-harbor-roboteer serve \
+roboteer serve \
   --harbor-url 'https://harbor.example.com' \
   --harbor-username 'foo' \
   --harbor-password 'bar' \

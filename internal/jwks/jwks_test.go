@@ -15,7 +15,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/retry"
+	"github.com/RiskIdent/roboteer/v2/internal/retry"
 	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 

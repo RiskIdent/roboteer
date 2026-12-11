@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/retry"
+	"github.com/RiskIdent/roboteer/v2/internal/retry"
 	"github.com/jwx-go/jwkfetch/v4"
 	"github.com/lestrrat-go/httprc/v3"
 	"github.com/lestrrat-go/jwx/v4/jwk"

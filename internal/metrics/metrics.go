@@ -12,7 +12,7 @@ func NewRegistry() *prometheus.Registry {
 	reg.MustRegister(
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		version.NewCollector("harbor_roboteer"),
+		version.NewCollector("roboteer"),
 	)
 
 	return reg

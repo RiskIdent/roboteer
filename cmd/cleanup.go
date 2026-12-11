@@ -5,17 +5,17 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/harbor"
-	"github.com/RiskIdent/harbor-roboteer/internal/logger"
-	"github.com/RiskIdent/harbor-roboteer/internal/tracing"
+	"github.com/RiskIdent/roboteer/v2/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/logger"
+	"github.com/RiskIdent/roboteer/v2/internal/tracing"
 	"github.com/spf13/cobra"
 	"go.opentelemetry.io/otel"
 )
 
 var cleanupCmd = &cobra.Command{
 	Use:   "cleanup",
-	Short: "Delete expired robot accounts created by harbor-roboteer.",
-	Long: `Deletes every robot account created by harbor-roboteer whose expiry has passed.
+	Short: "Delete expired robot accounts created by roboteer.",
+	Long: `Deletes every robot account created by roboteer whose expiry has passed.
 Failed deletions are reported but don't stop the run, so it is safe to run as a cron job.`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		ctx := cmd.Context()
@@ -32,7 +32,7 @@ Failed deletions are reported but don't stop the run, so it is safe to run as a 
 		}
 		defer tracing.ShutdownTracer(context.WithoutCancel(ctx), log, traceProvider)
 
-		ctx, span := otel.Tracer("harbor-roboteer").Start(ctx, "cleanup")
+		ctx, span := otel.Tracer("roboteer").Start(ctx, "cleanup")
 		defer span.End()
 
 		hc, err := harbor.New(opt.HarborURL, opt.HarborUsername, opt.HarborPassword)

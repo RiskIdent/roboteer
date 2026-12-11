@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/config"
-	"github.com/RiskIdent/harbor-roboteer/internal/harbor"
-	"github.com/RiskIdent/harbor-roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/config"
+	"github.com/RiskIdent/roboteer/v2/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -64,8 +64,8 @@ func NewServer(ctx context.Context, opt ServerOptions) (*Server, error) {
 		return nil, fmt.Errorf("couldn't create the listener with addr %s, error: %w", opt.Addr, err)
 	}
 	robotOps := prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "harbor_roboteer_robot_operations_total",
-		Help: "Robot account operations in Harbor, by operation and result.",
+		Name: "roboteer_robot_operations_total",
+		Help: "Robot account operations, by operation and result.",
 	}, []string{"operation", "result"})
 	for _, op := range []string{"create", "delete"} {
 		for _, res := range []string{"success", "failure"} {

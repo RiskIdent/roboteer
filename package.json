@@ -1,5 +1,5 @@
 {
-  "name": "harbor-roboteer-docs",
+  "name": "roboteer-docs",
   "private": true,
   "description": "Tooling to build the API docs from docs/openapi.yaml",
   "scripts": {

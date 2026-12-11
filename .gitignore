@@ -2,13 +2,16 @@
 # https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
 #
 # Binaries for programs and plugins
-/harbor-roboteer
+/roboteer
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 /dist/
+
+# old name, before rename to just "roboteer"
+/harbor-roboteer
 
 # Test binary, built with `go test -c`
 *.test

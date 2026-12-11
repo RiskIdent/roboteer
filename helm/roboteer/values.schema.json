@@ -57,7 +57,7 @@
       }
     },
     "cleanup": {
-      "description": "CronJob that runs \"harbor-roboteer cleanup\" to delete expired robot accounts created by harbor-roboteer.",
+      "description": "CronJob that runs \"roboteer cleanup\" to delete expired robot accounts created by roboteer.",
       "type": "object",
       "properties": {
         "cronjobAnnotations": {
@@ -117,7 +117,7 @@
       }
     },
     "config": {
-      "description": "Jsonnet config mapping token claims to Harbor permissions, see roboteer.jsonnet in the repo. Stored in a ConfigMap and passed as --config. Set it from a file with: helm install ... --set-file config=roboteer.jsonnet The default rejects every token.",
+      "description": "Jsonnet config mapping token claims to e.g Harbor permissions, see roboteer.jsonnet in the repo. Stored in a ConfigMap and passed as --config. Set it from a file with: helm install ... --set-file config=roboteer.jsonnet The default rejects every token.",
       "type": "string"
     },
     "deploymentAnnotations": {
@@ -204,7 +204,7 @@
         },
         "oidc-audience": {
           "description": "OIDC audience.",
-          "default": "harbor-roboteer",
+          "default": "roboteer",
           "type": [
             "string",
             "null"
@@ -547,7 +547,7 @@
       ]
     },
     "replicaCount": {
-      "description": "Number of harbor-roboteer replicas.",
+      "description": "Number of roboteer replicas.",
       "type": "integer",
       "minimum": 0
     },

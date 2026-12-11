@@ -6,7 +6,7 @@
 version: 2
 
 builds:
-  - id: harbor-roboteer
+  - id: roboteer
     env:
       - CGO_ENABLED=0
     goos:
@@ -24,24 +24,24 @@ builds:
       - >-
         -s
         -w
-        -X github.com/RiskIdent/harbor-roboteer/internal/version.version={{.Tag}}
+        -X github.com/RiskIdent/roboteer/v2/internal/version.version={{.Tag}}
     ignore:
       - goos: windows
         goarch: "arm64"
 
 kos:
-  - id: harbor-roboteer
-    build: harbor-roboteer
+  - id: roboteer
+    build: roboteer
     platforms:
       - linux/amd64
       - linux/arm64
-    repositories: [ghcr.io/riskident]
-    base_import_paths: true
+    repositories: [ghcr.io/riskident/roboteer]
+    bare: true
     labels:
-      org.opencontainers.image.title: Harbor roboteer
-      org.opencontainers.image.source: https://github.com/RiskIdent/harbor-roboteer
+      org.opencontainers.image.title: Roboteer
+      org.opencontainers.image.source: https://github.com/RiskIdent/roboteer
       org.opencontainers.image.authors: RISK IDENT
-      org.opencontainers.image.url: https://github.com/RiskIdent/harbor-roboteer
+      org.opencontainers.image.url: https://github.com/RiskIdent/roboteer
       org.opencontainers.image.vendor: RISKIDENT
       org.opencontainers.image.version: "{{.Tag}}"
       org.opencontainers.image.revision: "{{.FullCommit}}"
@@ -54,12 +54,12 @@ kos:
     sbom: spdx
 
 archives:
-  - id: harbor-roboteer
-    ids: [harbor-roboteer]
+  - id: roboteer
+    ids: [roboteer]
     formats: [tar.gz]
     # this name template makes the OS and Arch compatible with the results of `uname`.
     name_template: >-
-      harbor-roboteer_
+      roboteer_
       {{- title .Os }}_
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	"github.com/go-logr/logr"
 	"go.opentelemetry.io/contrib/exporters/autoexport"
 	"go.opentelemetry.io/otel"
@@ -42,7 +42,7 @@ func NewTracerProvider(ctx context.Context, logger *slog.Logger) (*tracesdk.Trac
 	}
 
 	attributes := []attribute.KeyValue{
-		semconv.ServiceName("harbor-roboteer"),
+		semconv.ServiceName("roboteer"),
 		semconv.ServiceVersion(version.Get()),
 	}
 
