@@ -28,8 +28,11 @@ var (
 )
 
 const (
-	maxNameLen    = 128
-	managedByName = "harbor-roboteer"
+	maxNameLen = 128
+	// managedByName is the current name in robot descriptions.
+	managedByName = "roboteer"
+	// legacyManagedByName is the pre-rebrand name; still recognized so old robots get cleaned up.
+	legacyManagedByName = "harbor-roboteer"
 )
 
 var (
@@ -230,7 +233,7 @@ func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) 
 		for _, r := range resp.Payload {
 			rob := NewRobotFromResponse(r)
 			manager, _, _ := strings.Cut(rob.ManagedBy, " ")
-			if manager == managedByName && !rob.Expiry.IsZero() && rob.Expiry.Before(now) {
+			if (manager == managedByName || manager == legacyManagedByName) && !rob.Expiry.IsZero() && rob.Expiry.Before(now) {
 				expired = append(expired, rob)
 			}
 		}

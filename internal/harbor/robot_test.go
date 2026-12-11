@@ -248,15 +248,16 @@ func TestCleanupRobots(t *testing.T) {
 		robots = append(robots, robotJSON{ID: int64(1000 + i), Name: "foreign", Description: "plain text"})
 	}
 	robots = append(robots,
-		robotJSON{ID: 1, Name: "expired", Description: desc("harbor-roboteer v1", now.Add(-time.Hour))},
-		robotJSON{ID: 2, Name: "expired-fails", Description: desc("harbor-roboteer v1", now.Add(-time.Hour))},
-		robotJSON{ID: 3, Name: "expired-gone", Description: desc("harbor-roboteer v1", now.Add(-time.Hour))},
-		robotJSON{ID: 4, Name: "expired-after-fail", Description: desc("harbor-roboteer v1", now.Add(-time.Hour))},
-		robotJSON{ID: 5, Name: "valid", Description: desc("harbor-roboteer v1", now.Add(time.Hour))},
+		robotJSON{ID: 1, Name: "expired", Description: desc("roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 2, Name: "expired-fails", Description: desc("roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 3, Name: "expired-gone", Description: desc("roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 4, Name: "expired-after-fail", Description: desc("roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 5, Name: "valid", Description: desc("roboteer v1", now.Add(time.Hour))},
 		robotJSON{ID: 6, Name: "other-tool", Description: desc("someone-else", now.Add(-time.Hour))},
-		robotJSON{ID: 7, Name: "lookalike-tool", Description: desc("harbor-roboteer-other-tool v1", now.Add(-time.Hour))},
-		robotJSON{ID: 8, Name: "no-version", Description: desc("harbor-roboteer", now.Add(-time.Hour))},
-		robotJSON{ID: 9, Name: "expired-flaky", Description: desc("harbor-roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 7, Name: "lookalike-tool", Description: desc("roboteer-other-tool v1", now.Add(-time.Hour))},
+		robotJSON{ID: 8, Name: "no-version", Description: desc("roboteer", now.Add(-time.Hour))},
+		robotJSON{ID: 9, Name: "expired-flaky", Description: desc("roboteer v1", now.Add(-time.Hour))},
+		robotJSON{ID: 10, Name: "old-name", Description: desc("harbor-roboteer v2", now.Add(-time.Hour))},
 	)
 
 	var deleted []string
@@ -310,10 +311,10 @@ func TestCleanupRobots(t *testing.T) {
 	if failingDeletes != retry.DefaultBackoff.MaxAttempts {
 		t.Errorf("tried deleting expired-fails %d times, want %d", failingDeletes, retry.DefaultBackoff.MaxAttempts)
 	}
-	if n != 5 {
-		t.Errorf("deleted count = %d, want 5", n)
+	if n != 6 {
+		t.Errorf("deleted count = %d, want 6", n)
 	}
-	if got := strings.Join(deleted, ","); got != "1,4,8,9" {
-		t.Errorf("deleted IDs = %s, want 1,4,8,9", got)
+	if got := strings.Join(deleted, ","); got != "1,4,8,9,10" {
+		t.Errorf("deleted IDs = %s, want 1,4,8,9,10", got)
 	}
 }
