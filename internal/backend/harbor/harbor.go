@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
 	"github.com/RiskIdent/roboteer/v2/internal/retry"
 	"github.com/go-openapi/runtime"
 	httptransport "github.com/go-openapi/runtime/client"
@@ -22,10 +24,7 @@ import (
 	"github.com/goharbor/go-client/pkg/sdk/v2.0/models"
 )
 
-var (
-	ErrRobotExists   = errors.New("robot account already exists")
-	ErrRobotNotFound = errors.New("robot account not found")
-)
+var _ backend.Backend = (*Client)(nil)
 
 const (
 	maxNameLen = 128
@@ -72,16 +71,31 @@ func newHarborAPI(harborURL *url.URL, username, password string) *v2client.Harbo
 	}
 }
 
-// GetRobotByID returns the robot account with the given ID, or ErrRobotNotFound.
-func (c *Client) GetRobotByID(ctx context.Context, id int64) (Robot, error) {
-	resp, err := c.api.Robot.GetRobotByID(ctx, robot.NewGetRobotByIDParams().WithRobotID(id))
+func (c *Client) Name() string {
+	return "Harbor"
+}
+
+func (c *Client) GetRobot(ctx context.Context, id string) (backend.Robot, error) {
+	robotID, err := parseRobotID(id)
+	if err != nil {
+		return backend.Robot{}, err
+	}
+	resp, err := c.api.Robot.GetRobotByID(ctx, robot.NewGetRobotByIDParams().WithRobotID(robotID))
 	if err != nil {
 		if _, ok := errors.AsType[*robot.GetRobotByIDNotFound](err); ok {
-			return Robot{}, ErrRobotNotFound
+			return backend.Robot{}, backend.ErrRobotNotFound
 		}
-		return Robot{}, fmt.Errorf("get robot %d: %w", id, err)
+		return backend.Robot{}, fmt.Errorf("get robot %d: %w", robotID, err)
 	}
 	return NewRobotFromResponse(resp.Payload), nil
+}
+
+func parseRobotID(id string) (int64, error) {
+	robotID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%w: Harbor robot IDs are integers", backend.ErrRobotNotFound)
+	}
+	return robotID, nil
 }
 
 // normalizeRobotName turns any identifier into a valid Harbor robot name.
@@ -95,21 +109,21 @@ func normalizeRobotName(base, suffix string) string {
 }
 
 // CreateRobot creates a project-level robot account with pull and push access to project.
-func (c *Client) CreateRobot(ctx context.Context, robot RobotCreate) (Robot, error) {
+func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
 	now := time.Now()
-	created, err := retry.DefaultBackoff.DoValues(ctx, func(ctx context.Context) (Robot, error) {
+	created, err := retry.DefaultBackoff.DoValues(ctx, func(ctx context.Context) (backend.Robot, error) {
 		created, err := c.createRobotWithUniqueName(ctx, robot, now)
 		return created, retryTransient(err)
 	})
 	if err != nil {
-		return Robot{}, prettyRobotCreateError(err)
+		return backend.Robot{}, prettyRobotCreateError(err)
 	}
 	return created, nil
 }
 
 // createRobotWithUniqueName tries new random name suffixes until one isn't taken.
-func (c *Client) createRobotWithUniqueName(ctx context.Context, robot RobotCreate, now time.Time) (Robot, error) {
-	return nameConflictRetry.DoValues(ctx, func(ctx context.Context) (Robot, error) {
+func (c *Client) createRobotWithUniqueName(ctx context.Context, robot backend.RobotCreate, now time.Time) (backend.Robot, error) {
+	return nameConflictRetry.DoValues(ctx, func(ctx context.Context) (backend.Robot, error) {
 		request := newRobotCreateRequest(robot, now, strings.ToLower(rand.Text()[:8]))
 		created, err := c.createRobot(ctx, request)
 		if isConflict(err) {
@@ -119,13 +133,13 @@ func (c *Client) createRobotWithUniqueName(ctx context.Context, robot RobotCreat
 	})
 }
 
-func newRobotCreateRequest(robot RobotCreate, now time.Time, suffix string) *models.RobotCreate {
+func newRobotCreateRequest(robot backend.RobotCreate, now time.Time, suffix string) *models.RobotCreate {
 	return &models.RobotCreate{
 		Name:        normalizeRobotName(robot.NameBase, suffix),
 		Description: robot.RobotMetadata.String(), //nolint:staticcheck // want to be explicit that we take the String from the embedded metadata only
 		Duration:    daysUntil(now, robot.Expiry),
 		Level:       "system",
-		Permissions: robot.RobotPermissions(),
+		Permissions: robotPermissions(robot.Permissions),
 	}
 }
 
@@ -139,10 +153,10 @@ func daysUntil(now, date time.Time) int64 {
 	return max(1, duration) // Harbor robot duration must be at least 1
 }
 
-func (c *Client) createRobot(ctx context.Context, request *models.RobotCreate) (Robot, error) {
+func (c *Client) createRobot(ctx context.Context, request *models.RobotCreate) (backend.Robot, error) {
 	resp, err := c.api.Robot.CreateRobot(ctx, robot.NewCreateRobotParams().WithRobot(request))
 	if err != nil {
-		return Robot{}, err
+		return backend.Robot{}, err
 	}
 	return NewRobotFromResponse(&models.Robot{
 		ID:           resp.Payload.ID,
@@ -158,7 +172,7 @@ func (c *Client) createRobot(ctx context.Context, request *models.RobotCreate) (
 
 func prettyRobotCreateError(err error) error {
 	if isConflict(err) {
-		return ErrRobotExists
+		return backend.ErrRobotExists
 	} else if typed, ok := errors.AsType[*robot.CreateRobotBadRequest](err); ok {
 		return fmt.Errorf("create robot: %w", joinErrors(typed.Payload))
 	} else if typed, ok := errors.AsType[*robot.CreateRobotUnauthorized](err); ok {
@@ -178,13 +192,15 @@ func isConflict(err error) bool {
 	return ok && apiErr.Code == http.StatusConflict
 }
 
-// DeleteRobot deletes the robot account with the given ID, or returns ErrRobotNotFound.
-//
-// A 404 is retried before being reported as ErrRobotNotFound,
+// DeleteRobot retries a 404 before reporting it as [backend.ErrRobotNotFound],
 // as it might come from a reverse proxy that can't reach Harbor.
-func (c *Client) DeleteRobot(ctx context.Context, id int64) error {
-	err := retry.DefaultBackoff.Do(ctx, func(ctx context.Context) error {
-		_, err := c.api.Robot.DeleteRobot(ctx, robot.NewDeleteRobotParams().WithRobotID(id))
+func (c *Client) DeleteRobot(ctx context.Context, id string) error {
+	robotID, err := parseRobotID(id)
+	if err != nil {
+		return err
+	}
+	err = retry.DefaultBackoff.Do(ctx, func(ctx context.Context) error {
+		_, err := c.api.Robot.DeleteRobot(ctx, robot.NewDeleteRobotParams().WithRobotID(robotID))
 		return retryTransient(err)
 	})
 	if err != nil {
@@ -201,7 +217,7 @@ func prettyRobotDeleteError(err error) error {
 	} else if typed, ok := errors.AsType[*robot.DeleteRobotForbidden](err); ok {
 		return fmt.Errorf("delete robot: %w", joinErrors(typed.Payload))
 	} else if _, ok := errors.AsType[*robot.DeleteRobotNotFound](err); ok {
-		return ErrRobotNotFound
+		return backend.ErrRobotNotFound
 	} else if typed, ok := errors.AsType[*robot.DeleteRobotInternalServerError](err); ok {
 		return fmt.Errorf("delete robot: %w", joinErrors(typed.Payload))
 	}
@@ -218,7 +234,7 @@ func (c *Client) Ping(ctx context.Context) error {
 
 // CleanupRobots deletes every robot account created by harbor-roboteer whose expiry has passed.
 func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
-	var expired []Robot
+	var expired []backend.Robot
 	for page := int64(1); ; page++ {
 		resp, err := retry.DefaultBackoff.DoValues(ctx, func(ctx context.Context) (*robot.ListRobotOK, error) {
 			resp, err := c.api.Robot.ListRobot(ctx, robot.NewListRobotParams().WithPage(&page))
@@ -246,7 +262,7 @@ func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) 
 			errs = append(errs, ctx.Err())
 			break
 		}
-		if err := c.DeleteRobot(ctx, rob.ID); err != nil && !errors.Is(err, ErrRobotNotFound) {
+		if err := c.DeleteRobot(ctx, rob.ID); err != nil && !errors.Is(err, backend.ErrRobotNotFound) {
 			errs = append(errs, fmt.Errorf("robot %q: %w", rob.Name, err))
 			continue
 		}

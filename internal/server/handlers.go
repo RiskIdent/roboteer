@@ -13,11 +13,10 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
-	"strconv"
 	"time"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
 	"github.com/RiskIdent/roboteer/v2/internal/config"
-	"github.com/RiskIdent/roboteer/v2/internal/harbor"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
@@ -128,7 +127,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	deleteToken := rand.Text()
-	robot, permissions, err := buildRobotCreate(robotCreateOptions{
+	robot, err := buildRobotCreate(robotCreateOptions{
 		Config:      s.Config,
 		Token:       tok,
 		Subject:     sub,
@@ -147,12 +146,12 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusInternalServerError, "failed to evaluate permissions from config")
 		return
 	}
-	created, err := s.Harbor.CreateRobot(ctx, robot)
+	created, err := s.Backend.CreateRobot(ctx, robot)
 	s.countRobotOp("create", err)
-	if errors.Is(err, harbor.ErrRobotExists) {
+	if errors.Is(err, backend.ErrRobotExists) {
 		s.Log.ErrorContext(ctx, "create robot account",
 			slog.String("sub", sub),
-			slog.Any("permissions", permissions),
+			slog.Any("permissions", robot.Permissions),
 			slog.Any("error", err),
 		)
 		writeProblem(w, http.StatusConflict, err.Error())
@@ -161,23 +160,23 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.Log.ErrorContext(ctx, "create robot account",
 			slog.String("sub", sub),
-			slog.Any("permissions", permissions),
+			slog.Any("permissions", robot.Permissions),
 			slog.Any("error", err),
 		)
-		writeProblem(w, http.StatusBadGateway, "failed to create robot account in Harbor")
+		writeProblem(w, http.StatusBadGateway, "failed to create robot account in "+s.Backend.Name())
 		return
 	}
 	s.Log.InfoContext(ctx, "created robot account",
 		slog.String("sub", sub),
-		slog.Int64("robotId", created.ID),
+		slog.String("robotId", created.ID),
 		slog.String("robotName", created.Name),
-		slog.Any("permissions", permissions),
+		slog.Any("permissions", robot.Permissions),
 	)
 
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(postRobotResponse{
 		Robot: robotCredentials{
-			ID:       strconv.FormatInt(created.ID, 10),
+			ID:       created.ID,
 			Username: created.Name,
 			Password: created.Secret,
 		},
@@ -195,48 +194,24 @@ type robotCreateOptions struct {
 	RobotTTL    time.Duration
 }
 
-func buildRobotCreate(options robotCreateOptions) (harbor.RobotCreate, config.Permissions, error) {
+func buildRobotCreate(options robotCreateOptions) (backend.RobotCreate, error) {
 	permissions, err := options.Config.Evaluate(maps.Collect(options.Token.Claims()))
 	if err != nil {
-		return harbor.RobotCreate{}, config.Permissions{}, fmt.Errorf("%w: %w", errEvaluateConfig, err)
+		return backend.RobotCreate{}, fmt.Errorf("%w: %w", errEvaluateConfig, err)
 	}
 	if permissions.IsEmpty() {
-		return harbor.RobotCreate{}, config.Permissions{}, errNoPermissions
+		return backend.RobotCreate{}, errNoPermissions
 	}
 
 	hash := sha256.Sum256([]byte(options.DeleteToken))
-	return harbor.RobotCreate{
-		NameBase:              options.Name,
-		ProjectPermissions:    harborProjectPermissions(permissions.Projects),
-		AllProjectPermissions: harborPermissions(permissions.AllProjects),
-		SystemPermissions:     harborPermissions(permissions.System),
-		Expiry:                now().Add(options.RobotTTL),
-		Description:           fmt.Sprintf("Robot account for OIDC user %q", cmp.Or(options.Subject, "(unknown JWT sub)")),
-		DeleteToken:           deleteTokenPrefix + hex.EncodeToString(hash[:]),
-		ManagedBy:             "roboteer " + options.Version,
-	}, permissions, nil
-}
-
-func harborProjectPermissions(permissions map[string]config.Access) map[string]harbor.Permissions {
-	if permissions == nil {
-		return nil
-	}
-	result := make(map[string]harbor.Permissions, len(permissions))
-	for project, projectPermissions := range permissions {
-		result[project] = harborPermissions(projectPermissions)
-	}
-	return result
-}
-
-func harborPermissions(access config.Access) harbor.Permissions {
-	if access == nil {
-		return nil
-	}
-	result := make(harbor.Permissions, len(access))
-	for resource, actions := range access {
-		result[resource] = actions
-	}
-	return result
+	return backend.RobotCreate{
+		NameBase:    options.Name,
+		Permissions: permissions,
+		Expiry:      now().Add(options.RobotTTL),
+		Description: fmt.Sprintf("Robot account for OIDC user %q", cmp.Or(options.Subject, "(unknown JWT sub)")),
+		DeleteToken: deleteTokenPrefix + hex.EncodeToString(hash[:]),
+		ManagedBy:   "roboteer " + options.Version,
+	}, nil
 }
 
 func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
@@ -253,20 +228,15 @@ func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusBadRequest, "robot_id query parameter is required")
 		return
 	}
-	harborRobotID, err := strconv.ParseInt(robotID, 10, 64)
-	if err != nil {
-		writeProblem(w, http.StatusForbidden, errInvalidDeleteCombo)
-		return
-	}
 
-	rb, err := s.Harbor.GetRobotByID(ctx, harborRobotID)
-	if errors.Is(err, harbor.ErrRobotNotFound) {
+	rb, err := s.Backend.GetRobot(ctx, robotID)
+	if errors.Is(err, backend.ErrRobotNotFound) {
 		writeProblem(w, http.StatusForbidden, errInvalidDeleteCombo)
 		return
 	}
 	if err != nil {
 		s.Log.ErrorContext(ctx, "get robot account", slog.Any("error", err))
-		writeProblem(w, http.StatusBadGateway, "failed to get robot account from Harbor")
+		writeProblem(w, http.StatusBadGateway, "failed to get robot account from "+s.Backend.Name())
 		return
 	}
 
@@ -277,22 +247,22 @@ func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.Harbor.DeleteRobot(ctx, harborRobotID)
+	err = s.Backend.DeleteRobot(ctx, robotID)
 	s.countRobotOp("delete", err)
-	if errors.Is(err, harbor.ErrRobotNotFound) {
+	if errors.Is(err, backend.ErrRobotNotFound) {
 		writeProblem(w, http.StatusNotFound, err.Error())
 		return
 	}
 	if err != nil {
 		s.Log.ErrorContext(ctx, "delete robot account", slog.Any("error", err))
-		writeProblem(w, http.StatusBadGateway, "failed to delete robot account in Harbor")
+		writeProblem(w, http.StatusBadGateway, "failed to delete robot account in "+s.Backend.Name())
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 // countRobotOp records the outcome of a Roboteer create or delete call.
-// Requests rejected before reaching the other service (e.g Harbor) are not counted here.
+// Requests rejected before reaching the backend are not counted here.
 func (s *Server) countRobotOp(op string, err error) {
 	result := "success"
 	if err != nil {
@@ -302,9 +272,9 @@ func (s *Server) countRobotOp(op string, err error) {
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
-	if err := s.Harbor.Ping(r.Context()); err != nil {
-		s.Log.ErrorContext(r.Context(), "ping harbor", slog.Any("error", err))
-		writeProblem(w, http.StatusServiceUnavailable, "not healthy: failed to ping harbor")
+	if err := s.Backend.Ping(r.Context()); err != nil {
+		s.Log.ErrorContext(r.Context(), "ping backend", slog.Any("error", err))
+		writeProblem(w, http.StatusServiceUnavailable, "not healthy: failed to ping "+s.Backend.Name())
 		return
 	}
 	w.WriteHeader(http.StatusOK)
