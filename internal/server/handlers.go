@@ -38,7 +38,7 @@ type postRobotRequest struct {
 }
 
 type robotCredentials struct {
-	ID       int64  `json:"id"`
+	ID       string `json:"id"`
 	Username string `json:"username"`
 	Password string `json:"password"`
 }
@@ -177,7 +177,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(postRobotResponse{
 		Robot: robotCredentials{
-			ID:       created.ID,
+			ID:       strconv.FormatInt(created.ID, 10),
 			Username: created.Name,
 			Password: created.Secret,
 		},
@@ -248,13 +248,18 @@ func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	robotID, err := strconv.ParseInt(r.URL.Query().Get("robot_id"), 10, 64)
+	robotID := r.URL.Query().Get("robot_id")
+	if robotID == "" {
+		writeProblem(w, http.StatusBadRequest, "robot_id query parameter is required")
+		return
+	}
+	harborRobotID, err := strconv.ParseInt(robotID, 10, 64)
 	if err != nil {
-		writeProblem(w, http.StatusBadRequest, "robot_id query parameter must be an integer")
+		writeProblem(w, http.StatusForbidden, errInvalidDeleteCombo)
 		return
 	}
 
-	rb, err := s.Harbor.GetRobotByID(ctx, robotID)
+	rb, err := s.Harbor.GetRobotByID(ctx, harborRobotID)
 	if errors.Is(err, harbor.ErrRobotNotFound) {
 		writeProblem(w, http.StatusForbidden, errInvalidDeleteCombo)
 		return
@@ -272,7 +277,7 @@ func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.Harbor.DeleteRobot(ctx, robotID)
+	err = s.Harbor.DeleteRobot(ctx, harborRobotID)
 	s.countRobotOp("delete", err)
 	if errors.Is(err, harbor.ErrRobotNotFound) {
 		writeProblem(w, http.StatusNotFound, err.Error())

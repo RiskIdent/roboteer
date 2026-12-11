@@ -77,10 +77,9 @@ paths:
         - name: robot_id
           in: query
           required: true
-          description: Robot account ID
+          description: Robot account ID, as returned in `robot.id` by `POST /api/roboteer/v1/robot`.
           schema:
-            type: integer
-            format: int64
+            type: string
       responses:
         "204":
           description: ok
@@ -172,8 +171,11 @@ components:
         - password
       properties:
         id:
-          type: integer
-          format: int64
+          type: string
+          description: >-
+            Robot account ID. Treat it as an opaque string,
+            as its format depends on the backend service the robot account is created in.
+          example: "42"
         username:
           type: string
           description: Robot account username.

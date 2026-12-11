@@ -1,7 +1,13 @@
 package server
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
@@ -115,4 +121,82 @@ func setTime(t *testing.T, value time.Time) {
 	original := now
 	now = func() time.Time { return value }
 	t.Cleanup(func() { now = original })
+}
+
+func TestDeleteRobot(t *testing.T) {
+	const deleteToken = "delete-token"
+	hash := sha256.Sum256([]byte(deleteToken))
+	robot := harbor.Robot{
+		ID:          42,
+		DeleteToken: deleteTokenPrefix + hex.EncodeToString(hash[:]),
+	}
+
+	tests := []struct {
+		name        string
+		query       string
+		wantStatus  int
+		wantDeleted []int64
+	}{
+		{name: "existing robot", query: "?robot_id=42", wantStatus: http.StatusNoContent, wantDeleted: []int64{42}},
+		{name: "non-existing robot", query: "?robot_id=13", wantStatus: http.StatusForbidden},
+		{name: "non-numeric ID", query: "?robot_id=abc", wantStatus: http.StatusForbidden},
+		{name: "missing ID", query: "", wantStatus: http.StatusBadRequest},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			hc := &fakeHarbor{robots: map[int64]harbor.Robot{robot.ID: robot}}
+			s := newTestServer(t, ServerOptions{Harbor: hc})
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, apiV1Prefix+"/robot"+test.query, nil)
+			req.Header.Set("Authorization", "Bearer "+deleteToken)
+			rec := httptest.NewRecorder()
+			s.router.ServeHTTP(rec, req)
+
+			if rec.Code != test.wantStatus {
+				t.Errorf("status = %d, want %d, body: %s", rec.Code, test.wantStatus, rec.Body)
+			}
+			if !reflect.DeepEqual(hc.deleted, test.wantDeleted) {
+				t.Errorf("deleted = %v, want %v", hc.deleted, test.wantDeleted)
+			}
+		})
+	}
+}
+
+func newTestServer(t *testing.T, opt ServerOptions) *Server {
+	t.Helper()
+	opt.Addr = "127.0.0.1:0"
+	opt.Log = slog.New(slog.DiscardHandler)
+	s, err := NewServer(t.Context(), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.listener.Close() })
+	return s
+}
+
+type fakeHarbor struct {
+	createdID int64
+	robots    map[int64]harbor.Robot
+	deleted   []int64
+}
+
+func (f *fakeHarbor) CreateRobot(_ context.Context, robot harbor.RobotCreate) (harbor.Robot, error) {
+	return harbor.Robot{ID: f.createdID, Name: robot.NameBase, RobotMetadata: robot.RobotMetadata}, nil
+}
+
+func (f *fakeHarbor) GetRobotByID(_ context.Context, id int64) (harbor.Robot, error) {
+	robot, ok := f.robots[id]
+	if !ok {
+		return harbor.Robot{}, harbor.ErrRobotNotFound
+	}
+	return robot, nil
+}
+
+func (f *fakeHarbor) DeleteRobot(_ context.Context, id int64) error {
+	f.deleted = append(f.deleted, id)
+	return nil
+}
+
+func (f *fakeHarbor) Ping(context.Context) error {
+	return nil
 }
