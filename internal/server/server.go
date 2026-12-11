@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
 	"github.com/RiskIdent/roboteer/v2/internal/config"
-	"github.com/RiskIdent/roboteer/v2/internal/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/version"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 	"github.com/prometheus/client_golang/prometheus"
@@ -26,25 +26,17 @@ type Server struct {
 	router      *http.ServeMux
 	server      *http.Server
 	listener    net.Listener
-	robotOps    *prometheus.CounterVec // robot account operations in Harbor, by operation and result
+	robotOps    *prometheus.CounterVec // robot account operations in the backend, by operation and result
 	httpMetrics *httpMetrics
 }
 
 type ServerOptions struct {
 	Addr               string
 	Log                *slog.Logger
-	Harbor             harborClient
+	Backend            backend.Backend
 	Config             *config.Config
 	JWTOptionsByIssuer map[string][]jwt.ParseOption
 	RobotTTL           time.Duration
-}
-
-type harborClient interface {
-	CreateRobot(ctx context.Context, robot harbor.RobotCreate) (harbor.Robot, error)
-	GetRobotByID(ctx context.Context, id int64) (harbor.Robot, error)
-	DeleteRobot(ctx context.Context, id int64) error
-
-	Ping(ctx context.Context) error
 }
 
 type IServer interface {

@@ -23,7 +23,8 @@ func TestParseJWTSelectsIssuerKeySet(t *testing.T) {
 		JWTOptionsByIssuer: map[string][]jwt.ParseOption{
 			issuerOne: optionsOne,
 			issuerTwo: optionsTwo,
-		}}
+		},
+	}
 
 	tests := []struct {
 		name      string
