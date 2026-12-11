@@ -2,9 +2,11 @@ package cmd
 
 import (
 	"context"
-	"net/url"
+	"errors"
 	"os"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
+	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/version"
 	promversion "github.com/prometheus/common/version"
 	"github.com/spf13/cobra"
@@ -13,11 +15,9 @@ import (
 
 // CommonOptions are the options shared by all subcommands.
 type CommonOptions struct {
-	LogLevel       string   `koanf:"log-level"`
-	LogFormat      string   `koanf:"log-format"`
-	HarborURL      *url.URL `koanf:"harbor-url"`
-	HarborUsername string   `koanf:"harbor-username"`
-	HarborPassword string   `koanf:"harbor-password"`
+	LogLevel  string         `koanf:"log-level"`
+	LogFormat string         `koanf:"log-format"`
+	Harbor    harbor.Options `koanf:",squash"`
 
 	Help bool `koanf:"help"` // ignored, but added to keep "ErrorUnused" happy
 }
@@ -25,15 +25,24 @@ type CommonOptions struct {
 var CommonDefaults = CommonOptions{
 	LogLevel:  "info",
 	LogFormat: "json",
-	HarborURL: &url.URL{},
 }
 
 func addCommonFlags(flags *pflag.FlagSet) {
 	flags.String("log-level", CommonDefaults.LogLevel, "log level, env: $ROBOTEER_LOG_LEVEL")
 	flags.String("log-format", CommonDefaults.LogFormat, "log format, env: $ROBOTEER_LOG_FORMAT")
-	flags.String("harbor-url", CommonDefaults.HarborURL.String(), "Harbor base URL, env: $ROBOTEER_HARBOR_URL")
-	flags.String("harbor-username", CommonDefaults.HarborUsername, "Harbor admin or robot username, env: $ROBOTEER_HARBOR_USERNAME")
-	flags.String("harbor-password", CommonDefaults.HarborPassword, "Harbor password, prefer the env var, env: $ROBOTEER_HARBOR_PASSWORD")
+	harbor.AddFlags(flags)
+}
+
+// newBackend picks the backend by which URL flag is set.
+func newBackend(opt CommonOptions) (backend.Backend, error) {
+	if opt.Harbor.URL != nil && opt.Harbor.URL.String() != "" {
+		client, err := harbor.New(opt.Harbor.URL, opt.Harbor.Username, opt.Harbor.Password)
+		if err != nil {
+			return nil, err
+		}
+		return client, nil
+	}
+	return nil, errors.New("no backend configured, set --harbor-url")
 }
 
 // rootCmd represents the base command when called without any subcommands
