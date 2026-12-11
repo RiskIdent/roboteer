@@ -19,12 +19,11 @@ func TestParseJWTSelectsIssuerKeySet(t *testing.T) {
 	issuerTwo := "https://issuer-two.example.com"
 	keyOne, optionsOne := newIssuerJWTOptions(t, issuerOne, audience)
 	keyTwo, optionsTwo := newIssuerJWTOptions(t, issuerTwo, audience)
-	s := &Server{ServerOptions: ServerOptions{
+	s := &Server{
 		JWTOptionsByIssuer: map[string][]jwt.ParseOption{
 			issuerOne: optionsOne,
 			issuerTwo: optionsTwo,
-		},
-	}}
+		}}
 
 	tests := []struct {
 		name      string
