@@ -1,6 +1,6 @@
-# harbor-roboteer
+# Roboteer
 
-Service to run next to Harbor to map OIDC to robot accounts.
+API to run next to services like Harbor to map OIDC to robot accounts.
 
 Harbor supports OIDC, but only via web login flow (see <https://github.com/goharbor/community/issues/302>).
 Meaning that if you want services to access Harbor, then you can't use OIDC.
@@ -12,25 +12,25 @@ This project dynamically creates Harbor robot accounts based on valid OIDC JWTs.
 Process is then:
 
 1. You get your service OIDC token (from GitHub OIDC, Keycloak, etc)
-2. Send the token over to `harbor-roboteer`
-3. `harbor-roboteer` creates a short-lived Harbor robot account for the JWT
+2. Send the token over to `roboteer`
+3. `roboteer` creates a short-lived Harbor robot account for the JWT
 4. You use the robot account's credentials when doing `docker pull/push`
 
 ## Install
 
-Run the `harbor-roboteer` server next to your Harbor.
+Run the `roboteer` server next to your Harbor.
 Recommended to use our Helm chart.
 
 ### Helm
 
-See [./helm/harbor-roboteer](./helm/harbor-roboteer/README.md)
+See [./helm/roboteer](./helm/roboteer/README.md)
 
-Chart is available on GitHub Container Registry: <https://github.com/RiskIdent/harbor-roboteer/pkgs/container/charts%2Fharbor-roboteer>
+Chart is available on GitHub Container Registry: <https://github.com/RiskIdent/roboteer/pkgs/container/charts%2Froboteer>
 
 ```bash
-# must specify required flags in values.yaml, such as oidc-issuer, harbor-url, etc
+# must specify required flags in values.yaml, such as oidc-issuer, url, etc
 
-helm install harbor-roboteer oci://ghcr.io/riskident/charts/harbor-roboteer \
+helm install roboteer oci://ghcr.io/riskident/charts/roboteer \
   --version 1.0.0 \
   -f values.yaml \
   --set-file config=roboteer.jsonnet
@@ -38,23 +38,23 @@ helm install harbor-roboteer oci://ghcr.io/riskident/charts/harbor-roboteer \
 
 ### Docker
 
-Image is available on GitHub Container Registry: <https://github.com/RiskIdent/harbor-roboteer/pkgs/container/harbor-roboteer>
+Image is available on GitHub Container Registry: <https://github.com/RiskIdent/roboteer/pkgs/container/roboteer>
 
 ```bash
-docker run ghcr.io/riskident/harbor-roboteer:latest serve --help
+docker run ghcr.io/riskident/roboteer:latest serve --help
 ```
 
 ### Binaries
 
-Binaries are also available via GitHub releases: <https://github.com/RiskIdent/harbor-roboteer/releases>
+Binaries are also available via GitHub releases: <https://github.com/RiskIdent/roboteer/releases>
 
 You can use tools like [mise](https://mise.jdx.dev/) to install it:
 
 ```bash
-mise x github:RiskIdent/harbor-roboteer@latest -- harbor-roboteer serve --help
+mise x github:RiskIdent/roboteer@latest -- roboteer serve --help
 ```
 
-Attestations exist for the binaries, zip files, and tarballs: <https://github.com/RiskIdent/harbor-roboteer/attestations>
+Attestations exist for the binaries, zip files, and tarballs: <https://github.com/RiskIdent/roboteer/attestations>
 
 ## Config
 
@@ -308,7 +308,7 @@ functions available.
 
 ### Usage from GitHub
 
-Use our GitHub Action: <https://github.com/RiskIdent/harbor-roboteer-action>
+Use our GitHub Action: <https://github.com/RiskIdent/roboteer-action>
 
 ```yaml
 on:
@@ -329,9 +329,9 @@ jobs:
 
     steps:
       - name: Login to Harbor
-        uses: RiskIdent/harbor-roboteer-action@v1
+        uses: RiskIdent/roboteer-action@v2
         with:
-          harbor-url: https://harbor.example.com
+          url: https://harbor.example.com
           setup-docker-auth: true
 
       - name: Try pull image
@@ -339,7 +339,7 @@ jobs:
           docker pull harbor.example.com/foo/bar
 ```
 
-For additional hardening: configure harbor-roboteer to only grant push access
+For additional hardening: configure roboteer to only grant push access
 when using a GitHub environment, and then configure that environment to only
 be allowed to be used from certain branches/tags.
 Such as limiting the `harbor` environment used above to
@@ -348,7 +348,7 @@ and add a filter for `v*` tags.
 
 ### Using roboteer's API manually
 
-Configure `harbor-roboteer` to trust your OIDC issuer via the
+Configure `roboteer` to trust your OIDC issuer via the
 `--oidc-issuer` flag or `ROBOTEER_OIDC_ISSUER` environment variable. Repeat
 the flag or use comma-separated environment variable values to support multiple
 issuers. E.g:
@@ -360,9 +360,9 @@ issuers. E.g:
 
 Use `--oidc-ca-bundle` flag or `ROBOTEER_OIDC_CA_BUNDLE` environment variable
 if you need to provide self-signed certificates or a custom CA.
-Paths may use glob patterns, such as `--oidc-ca-bundle=/etc/harbor-roboteer/certs/*.pem`.
+Paths may use glob patterns, such as `--oidc-ca-bundle=/etc/roboteer/certs/*.pem`.
 
-Request an OIDC token whose `aud` includes `harbor-roboteer` (the default).
+Request an OIDC token whose `aud` includes `roboteer` (the default).
 If you use a different audience, configure the server to match it via
 `--oidc-audience` or `ROBOTEER_OIDC_AUDIENCE`.
 
@@ -389,16 +389,16 @@ endpoint.
 curl -sS --fail-with-body "$ROBOTEER_URL?robot_id=$ROBOT_ID" -X DELETE --oauth2-bearer "$DELETE_TOKEN"
 ```
 
-Endpoint docs: <https://riskident.github.io/harbor-roboteer/>
+Endpoint docs: <https://riskident.github.io/roboteer/>
 (which is generated from [`docs/openapi.yaml`](docs/openapi.yaml))
 
 ### Cleanup
 
-Cleanup is an optional, but highly recommended, feature of harbor-roboteer.
-Run it with `harbor-roboteer cleanup` subcommand.
+Cleanup is an optional, but highly recommended, feature of roboteer.
+Run it with `roboteer cleanup` subcommand.
 
-> Aside: in [the Helm chart](./helm/harbor-roboteer/README.md) we install
-> a CronJob that triggers the `harbor-roboteer cleanup` subcommand for you.
+> Aside: in [the Helm chart](./helm/roboteer/README.md) we install
+> a CronJob that triggers the `roboteer cleanup` subcommand for you.
 
 This task will delete robot accounts from Harbor that are past their expiry.
 
@@ -412,7 +412,7 @@ but it has some drawbacks:
   Over time these expired robot accounts will bloat the UI.
 
 For this reason we've implemented our own expiry feature on top of Harbor's.
-The harbor-roboteer expiry time (controlled by the `--robot-ttl` flag) is
+The roboteer expiry time (controlled by the `--robot-ttl` flag) is
 enforced by the cleanup task.
 
 ## How it works
@@ -421,35 +421,35 @@ enforced by the cleanup task.
 sequenceDiagram
     actor GitHub Action workflow
 
-    Note over harbor-roboteer,GitHub OIDC IdP: preparation
-    harbor-roboteer->>GitHub OIDC IdP: get jwks
-    GitHub OIDC IdP-->>harbor-roboteer:
+    Note over roboteer,GitHub OIDC IdP: preparation
+    roboteer->>GitHub OIDC IdP: get jwks
+    GitHub OIDC IdP-->>roboteer:
 
     Note over GitHub Action workflow,Harbor: main workflow
     activate GitHub Action workflow
     GitHub Action workflow->>GitHub OIDC IdP: request OIDC token
     GitHub OIDC IdP-->>GitHub Action workflow:
 
-    GitHub Action workflow->>+harbor-roboteer: request Harbor robot account
-    harbor-roboteer->>+Harbor: create robot account
-    Harbor-->>harbor-roboteer:
-    harbor-roboteer-->>-GitHub Action workflow:
+    GitHub Action workflow->>+roboteer: request Harbor robot account
+    roboteer->>+Harbor: create robot account
+    Harbor-->>roboteer:
+    roboteer-->>-GitHub Action workflow:
 
     GitHub Action workflow->>Harbor: docker login with robot account
     Harbor-->>GitHub Action workflow:
 
-    GitHub Action workflow->>+harbor-roboteer: delete Harbor robot account
-    harbor-roboteer->>+Harbor: delete robot account
-    Harbor-->>harbor-roboteer:
-    harbor-roboteer-->>-GitHub Action workflow:
+    GitHub Action workflow->>+roboteer: delete Harbor robot account
+    roboteer->>+Harbor: delete robot account
+    Harbor-->>roboteer:
+    roboteer-->>-GitHub Action workflow:
     deactivate GitHub Action workflow
 
     loop
-        Note over harbor-roboteer,Harbor: background cron job
-        harbor-roboteer->>Harbor: get robot accounts
-        Harbor-->>harbor-roboteer:
-        harbor-roboteer->>Harbor: delete forgotten expired robot accounts
-        Harbor-->>harbor-roboteer:
+        Note over roboteer,Harbor: background cron job
+        roboteer->>Harbor: get robot accounts
+        Harbor-->>roboteer:
+        roboteer->>Harbor: delete forgotten expired robot accounts
+        Harbor-->>roboteer:
     end
 ```
 
@@ -457,10 +457,10 @@ sequenceDiagram
 
 1. If you grant access to create or manage robot accounts, then the user could
    use the ephemeral robot account to create a hidden persistent robot account.
-   In harbor-roboteer we only grant the permissions that the config file
+   In roboteer we only grant the permissions that the config file
    specifies, but we do not protect against misconfigurations like this.
 
-2. Config is not automatically reloaded. Make sure harbor-roboteer is restarted
+2. Config is not automatically reloaded. Make sure roboteer is restarted
    after you have changed the config to not have stale authorization.
 
 ## Development
@@ -498,7 +498,7 @@ mise run pre-commit:install
 OpenAPI spec in [`docs/openapi.yaml`](docs/openapi.yaml) is hand-written.
 Nothing is generated from it.
 It is only used by [Redoc](https://github.com/Redocly/redoc) in GitHub Pages
-at <https://riskident.github.io/harbor-roboteer/>.
+at <https://riskident.github.io/roboteer/>.
 
 ```bash
 npm install

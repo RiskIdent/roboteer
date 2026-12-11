@@ -6,10 +6,10 @@ VERSION="${1:?missing required arg}"
 # Example valid GORELEASER_ARTIFACTS value (since actual artifacts.json is massive this is small example of the relevant parts):
 # [
 #   {
-#     "name": "goreleaser.ko.local/harbor-roboteer:5c9b92bc5e1bf09362d55ac6b075f5919cabfb28eb5a1d22814ff55971161393",
+#     "name": "goreleaser.ko.local/roboteer:5c9b92bc5e1bf09362d55ac6b075f5919cabfb28eb5a1d22814ff55971161393",
 #     "extra": {
 #       "Digest": "5c9b92bc5e1bf09362d55ac6b075f5919cabfb28eb5a1d22814ff55971161393",
-#       "ID": "harbor-roboteer"
+#       "ID": "roboteer"
 #     }
 #   }
 # ]
@@ -19,8 +19,8 @@ if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
     echo "::error::Version must follow pattern 'v1.2.3', but got: '$VERSION'" >&2
 fi
 
-chart=helm/harbor-roboteer/Chart.yaml
-name=harbor-roboteer
+chart=helm/roboteer/Chart.yaml
+name=roboteer
 app_version="$VERSION"
 
 if [[ -n "$GORELEASER_ARTIFACTS" ]]; then

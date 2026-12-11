@@ -18,18 +18,18 @@ zizmor = "1.31.1"
 description = "Generate Helm schemas"
 run = '''
 helm schema \
-  --config helm/harbor-roboteer/.schema.yaml \
-  -f helm/harbor-roboteer/values.yaml \
-  -o helm/harbor-roboteer/values.schema.json
+  --config helm/roboteer/.schema.yaml \
+  -f helm/roboteer/values.yaml \
+  -o helm/roboteer/values.schema.json
 '''
 
 [tasks."lint:helm"]
 description = "Lint Helm chart"
-run = "helm lint --strict helm/harbor-roboteer"
+run = "helm lint --strict helm/roboteer"
 
 [tasks."docs:helm"]
 description = "Generate Helm chart documentation"
-run = "helm-docs --chart-search-root helm/harbor-roboteer"
+run = "helm-docs --chart-search-root helm/roboteer"
 
 [tasks.pre-commit]
 description = "Runs the hk pre-commit checks, as if you were creating a Git commit"

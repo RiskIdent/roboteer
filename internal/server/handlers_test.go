@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/config"
-	"github.com/RiskIdent/harbor-roboteer/internal/harbor"
+	"github.com/RiskIdent/roboteer/internal/config"
+	"github.com/RiskIdent/roboteer/internal/harbor"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
@@ -59,7 +59,7 @@ func TestBuildRobotCreate(t *testing.T) {
 		Expiry:                fixedNow.Add(2 * time.Hour),
 		Description:           `Robot account for OIDC user "oidc-user"`,
 		DeleteToken:           "sha256:798a0ba5da468a14f0f9a0269b2f0ee010ff23b764d0e2ddd83381590da87bb0",
-		ManagedBy:             "harbor-roboteer v1.2.3",
+		ManagedBy:             "roboteer v1.2.3",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("wrong robot create options\nwant: %#v\ngot:  %#v", want, got)
@@ -111,7 +111,7 @@ func mustParseConfig(t *testing.T, source string) *config.Config {
 
 func setTime(t *testing.T, value time.Time) {
 	t.Helper()
-	t.Setenv("__HARBOR_ROBOTEER_TEST_TIME", "set") // this calls t.checkParallel(), to reject calls from parallel tests
+	t.Setenv("__ROBOTEER_TEST_TIME", "set") // this calls t.checkParallel(), to reject calls from parallel tests
 	original := now
 	now = func() time.Time { return value }
 	t.Cleanup(func() { now = original })

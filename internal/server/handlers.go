@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/config"
-	"github.com/RiskIdent/harbor-roboteer/internal/harbor"
+	"github.com/RiskIdent/roboteer/internal/config"
+	"github.com/RiskIdent/roboteer/internal/harbor"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
@@ -213,7 +213,7 @@ func buildRobotCreate(options robotCreateOptions) (harbor.RobotCreate, config.Pe
 		Expiry:                now().Add(options.RobotTTL),
 		Description:           fmt.Sprintf("Robot account for OIDC user %q", cmp.Or(options.Subject, "(unknown JWT sub)")),
 		DeleteToken:           deleteTokenPrefix + hex.EncodeToString(hash[:]),
-		ManagedBy:             "harbor-roboteer " + options.Version,
+		ManagedBy:             "roboteer " + options.Version,
 	}, permissions, nil
 }
 
@@ -286,8 +286,8 @@ func (s *Server) deleteRobot(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// countRobotOp records the outcome of a Harbor create or delete call.
-// Requests rejected before reaching Harbor are not counted here.
+// countRobotOp records the outcome of a Roboteer create or delete call.
+// Requests rejected before reaching the other service (e.g Harbor) are not counted here.
 func (s *Server) countRobotOp(op string, err error) {
 	result := "success"
 	if err != nil {

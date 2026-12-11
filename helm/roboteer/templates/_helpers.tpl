@@ -1,7 +1,7 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "harbor-roboteer.name" -}}
+{{- define "roboteer.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
@@ -10,7 +10,7 @@ Create a default fully qualified app name.
 We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
 If release name contains chart name it will be used as a full name.
 */}}
-{{- define "harbor-roboteer.fullname" -}}
+{{- define "roboteer.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -26,16 +26,16 @@ If release name contains chart name it will be used as a full name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "harbor-roboteer.chart" -}}
+{{- define "roboteer.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "harbor-roboteer.labels" -}}
-helm.sh/chart: {{ include "harbor-roboteer.chart" . }}
-{{ include "harbor-roboteer.selectorLabels" . }}
+{{- define "roboteer.labels" -}}
+helm.sh/chart: {{ include "roboteer.chart" . }}
+{{ include "roboteer.selectorLabels" . }}
 {{- with .Chart.AppVersion }}
 app.kubernetes.io/version: {{ regexReplaceAll "@.*$" . "" | trunc 63 | trimSuffix "-" | quote }}
 {{- end }}
@@ -48,17 +48,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels
 */}}
-{{- define "harbor-roboteer.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "harbor-roboteer.name" . }}
+{{- define "roboteer.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "roboteer.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "harbor-roboteer.serviceAccountName" -}}
+{{- define "roboteer.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "harbor-roboteer.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "roboteer.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
@@ -67,16 +67,16 @@ Create the name of the service account to use
 {{/*
 Name of the cleanup CronJob and its NetworkPolicy. CronJob names are limited to 52 chars.
 */}}
-{{- define "harbor-roboteer.cleanupFullname" -}}
-{{- include "harbor-roboteer.fullname" . | trunc 44 | trimSuffix "-" }}-cleanup
+{{- define "roboteer.cleanupFullname" -}}
+{{- include "roboteer.fullname" . | trunc 44 | trimSuffix "-" }}-cleanup
 {{- end }}
 
 {{/*
-Cleanup pod selector labels. Deliberately not matching "harbor-roboteer.selectorLabels",
+Cleanup pod selector labels. Deliberately not matching "roboteer.selectorLabels",
 so the server Service and NetworkPolicy don't select cleanup pods.
 */}}
-{{- define "harbor-roboteer.cleanupSelectorLabels" -}}
-app.kubernetes.io/name: {{ include "harbor-roboteer.name" . }}-cleanup
+{{- define "roboteer.cleanupSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "roboteer.name" . }}-cleanup
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: cleanup
 {{- end }}
@@ -84,7 +84,7 @@ app.kubernetes.io/component: cleanup
 {{/*
 Container env, shared by the server and the cleanup CronJob.
 */}}
-{{- define "harbor-roboteer.env" -}}
+{{- define "roboteer.env" -}}
 {{- if and .Values.tracing.enabled (eq .Values.tracing.exporter "otlp") }}
 - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
   value: "{{ .Values.tracing.otlp.endpoint }}"

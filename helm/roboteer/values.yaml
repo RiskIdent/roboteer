@@ -1,4 +1,4 @@
-# -- Number of harbor-roboteer replicas.
+# -- Number of roboteer replicas.
 # @section -- Deployment
 replicaCount: 1 # @schema type: integer; minimum: 0
 
@@ -6,7 +6,7 @@ replicaCount: 1 # @schema type: integer; minimum: 0
 image: # @schema skipProperties; $ref: ./schema-utils.yaml#/definitions/image
   # -- Image repository.
   # @section -- Deployment
-  repository: ghcr.io/riskident/harbor-roboteer
+  repository: ghcr.io/riskident/roboteer
   # -- Image pull policy.
   # @section -- Deployment
   pullPolicy: IfNotPresent
@@ -101,16 +101,16 @@ ingress:
   # -- Ingress host and path rules.
   # @section -- Ingress
   hosts:
-    - host: harbor-roboteer.local
+    - host: roboteer.local
       paths:
         - path: /
           pathType: ImplementationSpecific
   # -- Ingress TLS configuration.
   # @section -- Ingress
   tls: [] # @schema itemRef: $k8s/_definitions.json#/definitions/io.k8s.api.networking.v1.IngressTLS
-    # - secretName: harbor-roboteer-tls
+    # - secretName: roboteer-tls
     #   hosts:
-    #     - harbor-roboteer.local
+    #     - roboteer.local
 
 # @schema description: Expose the service via gateway-api HTTPRoute
 # Requires Gateway API resources and a suitable controller installed in the cluster
@@ -131,7 +131,7 @@ httpRoute:
   # -- Hostnames matched by the HTTP request.
   # @section -- Ingress
   hostnames: # @schema skipProperties; $ref: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/gateway.networking.k8s.io/httproute_v1.json#/properties/spec/properties/hostnames
-    - harbor-roboteer.local
+    - roboteer.local
   # -- Rules and filters applied to the HTTPRoute.
   # @section -- Ingress
   rules: # @schema skipProperties; $ref: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/gateway.networking.k8s.io/httproute_v1.json#/properties/spec/properties/rules
@@ -269,7 +269,7 @@ tracing:
     # @section -- Observability
     compression: none # @schema enum: [none, gzip]
 
-# @schema description: CronJob that runs "harbor-roboteer cleanup" to delete expired robot accounts created by harbor-roboteer.
+# @schema description: CronJob that runs "roboteer cleanup" to delete expired robot accounts created by roboteer.
 # It uses the same image, env, envFrom, logLevel, service account and scheduling settings as the server.
 cleanup:
   # -- Enable the cleanup CronJob.
@@ -295,7 +295,7 @@ cleanup:
   # @section -- Cleanup CronJob
   jobLabels: {} # @schema additionalProperties: {type: string}
 
-# -- Jsonnet config mapping token claims to Harbor permissions, see roboteer.jsonnet in the repo.
+# -- Jsonnet config mapping token claims to e.g Harbor permissions, see roboteer.jsonnet in the repo.
 # Stored in a ConfigMap and passed as --config. Set it from a file with:
 #   helm install ... --set-file config=roboteer.jsonnet
 # The default rejects every token.
@@ -324,7 +324,7 @@ flags:
   harbor-username: admin # @schema nullable
   # -- OIDC audience.
   # @section -- Config
-  oidc-audience: harbor-roboteer # @schema nullable; default: harbor-roboteer
+  oidc-audience: roboteer # @schema nullable; default: roboteer
   # -- (string or string[]) OIDC issuer URL or list of issuer URLs.
   # @section -- Config
   oidc-issuer: [] # @schema nullable; type:[string, array]; item: string; examples:[https://token.actions.githubusercontent.com, [https://token.actions.githubusercontent.com, https://github-enterprise.example.com/_services/token]]
@@ -338,7 +338,7 @@ flags:
 # -- Extra command-line arguments.
 # @section -- Config
 args: [] # @schema item: string
-  # - --oidc-audience=harbor-roboteer
+  # - --oidc-audience=roboteer
 
 # -- Environment variables for the server and cleanup containers.
 # @section -- Config
@@ -348,7 +348,7 @@ env: [] # @schema itemRef: $k8s/_definitions.json#/definitions/io.k8s.api.core.v
   # - name: ROBOTEER_HARBOR_PASSWORD
   #   valueFrom:
   #     secretKeyRef:
-  #       name: harbor-roboteer
+  #       name: roboteer
   #       key: password
   # - name: OTEL_EXPORTER_OTLP_ENDPOINT
   #   value: http://otel-collector:4318
@@ -357,7 +357,7 @@ env: [] # @schema itemRef: $k8s/_definitions.json#/definitions/io.k8s.api.core.v
 # @section -- Config
 envFrom: [] # @schema itemRef: $k8s/_definitions.json#/definitions/io.k8s.api.core.v1.EnvFromSource
   # - secretRef:
-  #     name: harbor-roboteer
+  #     name: roboteer
 
 # -- Additional volumes on the output Deployment.
 # @section -- Deployment

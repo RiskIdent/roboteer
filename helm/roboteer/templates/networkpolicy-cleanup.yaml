@@ -2,14 +2,14 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "harbor-roboteer.cleanupFullname" . }}
+  name: {{ include "roboteer.cleanupFullname" . }}
   labels:
-    {{- include "harbor-roboteer.labels" . | nindent 4 }}
+    {{- include "roboteer.labels" . | nindent 4 }}
     app.kubernetes.io/component: cleanup
 spec:
   podSelector:
     matchLabels:
-      {{- include "harbor-roboteer.cleanupSelectorLabels" . | nindent 6 }}
+      {{- include "roboteer.cleanupSelectorLabels" . | nindent 6 }}
   # cleanup pods serve nothing, so all ingress is denied
   policyTypes:
     - Ingress

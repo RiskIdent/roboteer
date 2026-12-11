@@ -2,9 +2,9 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "harbor-roboteer.fullname" . }}
+  name: {{ include "roboteer.fullname" . }}
   labels:
-    {{- include "harbor-roboteer.labels" . | nindent 4 }}
+    {{- include "roboteer.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -35,7 +35,7 @@ spec:
             {{- end }}
             backend:
               service:
-                name: {{ include "harbor-roboteer.fullname" $ }}
+                name: {{ include "roboteer.fullname" $ }}
                 port:
                   number: {{ $.Values.service.port }}
           {{- end }}

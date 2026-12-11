@@ -1,4 +1,4 @@
-module github.com/RiskIdent/harbor-roboteer
+module github.com/RiskIdent/roboteer
 
 go 1.27.4
 

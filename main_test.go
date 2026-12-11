@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/config"
+	"github.com/RiskIdent/roboteer/internal/config"
 )
 
 func TestExampleConfigIsValid(t *testing.T) {

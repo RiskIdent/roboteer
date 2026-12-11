@@ -14,7 +14,7 @@ import (
 )
 
 func TestParseJWTSelectsIssuerKeySet(t *testing.T) {
-	const audience = "harbor-roboteer"
+	const audience = "roboteer"
 	issuerOne := "https://issuer-one.example.com"
 	issuerTwo := "https://issuer-two.example.com"
 	keyOne, optionsOne := newIssuerJWTOptions(t, issuerOne, audience)

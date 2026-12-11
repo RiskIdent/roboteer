@@ -96,9 +96,9 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         with:
           subject-path: |
-            dist/harbor-roboteer_*.tar.gz
-            dist/harbor-roboteer_*.zip
-            dist/harbor-roboteer_*/*
+            dist/roboteer_*.tar.gz
+            dist/roboteer_*.zip
+            dist/roboteer_*/*
 
       - name: Cleanup credentials
         if: always()
@@ -136,8 +136,8 @@ jobs:
         if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
         run: |
           set -x
-          helm lint ./helm/harbor-roboteer
-          helm package ./helm/harbor-roboteer --version 0.0.0-snapshot --app-version v0.0.0
+          helm lint ./helm/roboteer
+          helm package ./helm/roboteer --version 0.0.0-snapshot --app-version v0.0.0
 
       - name: Login to GHCR
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -160,5 +160,5 @@ jobs:
         run: |
           set -x
           ./hack/helm-chart-set-version.sh "$VERSION"
-          helm package ./helm/harbor-roboteer
-          helm push "./harbor-roboteer-${VERSION#v}.tgz" oci://ghcr.io/riskident/charts
+          helm package ./helm/roboteer
+          helm push "./roboteer-${VERSION#v}.tgz" oci://ghcr.io/riskident/charts

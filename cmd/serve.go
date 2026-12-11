@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RiskIdent/harbor-roboteer/internal/config"
-	"github.com/RiskIdent/harbor-roboteer/internal/harbor"
-	"github.com/RiskIdent/harbor-roboteer/internal/jwks"
-	"github.com/RiskIdent/harbor-roboteer/internal/logger"
-	"github.com/RiskIdent/harbor-roboteer/internal/metrics"
-	"github.com/RiskIdent/harbor-roboteer/internal/server"
-	"github.com/RiskIdent/harbor-roboteer/internal/tracing"
+	"github.com/RiskIdent/roboteer/internal/config"
+	"github.com/RiskIdent/roboteer/internal/harbor"
+	"github.com/RiskIdent/roboteer/internal/jwks"
+	"github.com/RiskIdent/roboteer/internal/logger"
+	"github.com/RiskIdent/roboteer/internal/metrics"
+	"github.com/RiskIdent/roboteer/internal/server"
+	"github.com/RiskIdent/roboteer/internal/tracing"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-viper/mapstructure/v2"
 	"github.com/knadh/koanf/providers/env/v2"
@@ -43,14 +43,14 @@ var ServeDefaults = ServeOptions{
 	Addr:        "127.0.0.1:8080",
 	MetricsAddr: "127.0.0.1:9090",
 
-	OIDCAudience: "harbor-roboteer",
+	OIDCAudience: "roboteer",
 	RobotTTL:     time.Hour,
 }
 
 // serveCmd represents the serve command
 var serveCmd = &cobra.Command{
 	Use:   "serve",
-	Short: "Start the Harbor robot account API.",
+	Short: "Start the Roboteer robot account API.",
 	Long: `Starts the HTTP API. It validates OIDC tokens, evaluates the configured
 policy against their claims, and creates Harbor robot accounts.`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
@@ -158,7 +158,7 @@ func init() {
 	addCommonFlags(serveCmd.Flags())
 	serveCmd.Flags().StringSlice("oidc-issuer", ServeDefaults.OIDCIssuers, "OIDC issuer URL; repeat for multiple issuers or use comma-separated values, env: $ROBOTEER_OIDC_ISSUER")
 	serveCmd.Flags().StringSlice("oidc-ca-bundle", ServeDefaults.OIDCCABundles, "PEM-encoded CA certificate bundle path or glob; repeat for multiple bundles, env: $ROBOTEER_OIDC_CA_BUNDLE")
-	serveCmd.Flags().String("oidc-audience", ServeDefaults.OIDCAudience, "required token audience, e.g. harbor-roboteer, env: $ROBOTEER_OIDC_AUDIENCE")
+	serveCmd.Flags().String("oidc-audience", ServeDefaults.OIDCAudience, "required token audience, e.g. roboteer, env: $ROBOTEER_OIDC_AUDIENCE")
 	serveCmd.Flags().Duration("robot-ttl", ServeDefaults.RobotTTL, "early expiry duration for robot accounts, env: $ROBOTEER_ROBOT_TTL")
 }
 
