@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/RiskIdent/roboteer/v2/internal/backend"
-	"github.com/RiskIdent/roboteer/v2/internal/config"
 	"github.com/RiskIdent/roboteer/v2/internal/retry"
 )
 
@@ -99,8 +98,8 @@ func TestNewRobotCreateRequest(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			got := newRobotCreateRequest(backend.RobotCreate{
 				NameBase: "repo:acme/foo",
-				Permissions: config.Permissions{
-					Projects: map[string]config.Access{
+				Permissions: Permissions{
+					Projects: map[string]Access{
 						"acme": {"repository": {"pull", "push"}},
 					},
 				},
@@ -167,7 +166,7 @@ func TestCreateRobotRetriesOnServerError(t *testing.T) {
 	})
 
 	synctest.Test(t, func(t *testing.T) {
-		if _, err := c.CreateRobot(t.Context(), backend.RobotCreate{NameBase: "repo:acme/foo"}); err != nil {
+		if _, err := c.CreateRobot(t.Context(), backend.RobotCreate{NameBase: "repo:acme/foo", Permissions: Permissions{}}); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -191,8 +190,8 @@ func TestCreateRobotRetriesOnConflict(t *testing.T) {
 	created, err := c.CreateRobot(t.Context(), backend.RobotCreate{
 		NameBase:    "repo:acme/foo",
 		Description: "desc",
-		Permissions: config.Permissions{
-			Projects: map[string]config.Access{
+		Permissions: Permissions{
+			Projects: map[string]Access{
 				"acme": {"repository": {"pull", "push"}},
 			},
 		},
@@ -226,8 +225,8 @@ func TestCreateRobotGivesUpAfterAttempts(t *testing.T) {
 	if _, err := c.CreateRobot(t.Context(), backend.RobotCreate{
 		NameBase:    "repo:acme/foo",
 		Description: "desc",
-		Permissions: config.Permissions{
-			Projects: map[string]config.Access{
+		Permissions: Permissions{
+			Projects: map[string]Access{
 				"acme": {"repository": {"pull", "push"}},
 			},
 		},

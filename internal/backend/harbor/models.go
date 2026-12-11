@@ -7,12 +7,11 @@ import (
 	"time"
 
 	"github.com/RiskIdent/roboteer/v2/internal/backend"
-	"github.com/RiskIdent/roboteer/v2/internal/config"
 	"github.com/go-openapi/strfmt"
 	"github.com/goharbor/go-client/pkg/sdk/v2.0/models"
 )
 
-func harborAccess(access config.Access) []*models.Access {
+func harborAccess(access Access) []*models.Access {
 	size := 0
 	for _, actions := range access {
 		size += len(actions)
@@ -29,7 +28,7 @@ func harborAccess(access config.Access) []*models.Access {
 	return result
 }
 
-func robotPermissions(p config.Permissions) []*models.RobotPermission {
+func robotPermissions(p Permissions) []*models.RobotPermission {
 	size := len(p.Projects)
 	if len(p.AllProjects) > 0 {
 		size += 1
