@@ -28,10 +28,10 @@ See [./helm/roboteer](./helm/roboteer/README.md)
 Chart is available on GitHub Container Registry: <https://github.com/RiskIdent/roboteer/pkgs/container/charts%2Froboteer>
 
 ```bash
-# must specify required flags in values.yaml, such as oidc-issuer, url, etc
+# must specify required flags in values.yaml, such as oidc-issuer, harbor-url, etc
 
 helm install roboteer oci://ghcr.io/riskident/charts/roboteer \
-  --version 1.0.0 \
+  --version 2.0.0 \
   -f values.yaml \
   --set-file config=roboteer.jsonnet
 ```

@@ -31,7 +31,7 @@ builds:
 
 kos:
   - id: roboteer
-    build: harbor-roboteer
+    build: roboteer
     platforms:
       - linux/amd64
       - linux/arm64
