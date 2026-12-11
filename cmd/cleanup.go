@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/logger"
 	"github.com/RiskIdent/roboteer/v2/internal/tracing"
 	"github.com/spf13/cobra"
@@ -35,12 +34,12 @@ Failed deletions are reported but don't stop the run, so it is safe to run as a 
 		ctx, span := otel.Tracer("roboteer").Start(ctx, "cleanup")
 		defer span.End()
 
-		hc, err := harbor.New(opt.HarborURL, opt.HarborUsername, opt.HarborPassword)
+		b, err := newBackend(opt)
 		if err != nil {
 			return err
 		}
 
-		deleted, err := hc.CleanupRobots(ctx, time.Now())
+		deleted, err := b.CleanupRobots(ctx, time.Now())
 		log.InfoContext(ctx, "Cleanup finished", slog.Int("deleted", deleted))
 		return err
 	},
