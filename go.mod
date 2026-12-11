@@ -1,4 +1,4 @@
-module github.com/RiskIdent/roboteer
+module github.com/RiskIdent/roboteer/v2
 
 go 1.27.4
 

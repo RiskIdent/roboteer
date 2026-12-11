@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/RiskIdent/roboteer/internal/harbor"
-	"github.com/RiskIdent/roboteer/internal/logger"
-	"github.com/RiskIdent/roboteer/internal/tracing"
+	"github.com/RiskIdent/roboteer/v2/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/logger"
+	"github.com/RiskIdent/roboteer/v2/internal/tracing"
 	"github.com/spf13/cobra"
 	"go.opentelemetry.io/otel"
 )

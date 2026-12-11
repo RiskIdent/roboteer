@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/RiskIdent/roboteer/internal/config"
-	"github.com/RiskIdent/roboteer/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/config"
+	"github.com/RiskIdent/roboteer/v2/internal/harbor"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 

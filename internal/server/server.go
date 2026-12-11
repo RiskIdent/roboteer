@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/RiskIdent/roboteer/internal/config"
-	"github.com/RiskIdent/roboteer/internal/harbor"
-	"github.com/RiskIdent/roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/config"
+	"github.com/RiskIdent/roboteer/v2/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	"github.com/lestrrat-go/jwx/v4/jwt"
 	"github.com/prometheus/client_golang/prometheus"
 )

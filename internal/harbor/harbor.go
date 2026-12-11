@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RiskIdent/roboteer/internal/retry"
+	"github.com/RiskIdent/roboteer/v2/internal/retry"
 	"github.com/go-openapi/runtime"
 	httptransport "github.com/go-openapi/runtime/client"
 	"github.com/go-openapi/strfmt"

@@ -5,7 +5,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/RiskIdent/roboteer/cmd"
+	"github.com/RiskIdent/roboteer/v2/cmd"
 )
 
 func main() {

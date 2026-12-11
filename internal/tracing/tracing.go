@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RiskIdent/roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	"github.com/go-logr/logr"
 	"go.opentelemetry.io/contrib/exporters/autoexport"
 	"go.opentelemetry.io/otel"

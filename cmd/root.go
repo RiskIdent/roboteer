@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/RiskIdent/roboteer/internal/version"
+	"github.com/RiskIdent/roboteer/v2/internal/version"
 	promversion "github.com/prometheus/common/version"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
