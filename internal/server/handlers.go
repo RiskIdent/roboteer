@@ -129,6 +129,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 	deleteToken := rand.Text()
 	robot, err := buildRobotCreate(robotCreateOptions{
 		Config:      s.Config,
+		Backend:     s.Backend,
 		Token:       tok,
 		Subject:     sub,
 		Name:        name,
@@ -186,6 +187,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 
 type robotCreateOptions struct {
 	Config      *config.Config
+	Backend     backend.Backend
 	Token       jwt.Token
 	Subject     string
 	Name        string
@@ -195,11 +197,15 @@ type robotCreateOptions struct {
 }
 
 func buildRobotCreate(options robotCreateOptions) (backend.RobotCreate, error) {
-	permissions, err := options.Config.Evaluate(maps.Collect(options.Token.Claims()))
+	entries, err := options.Config.Evaluate(maps.Collect(options.Token.Claims()))
 	if err != nil {
 		return backend.RobotCreate{}, fmt.Errorf("%w: %w", errEvaluateConfig, err)
 	}
-	if permissions.IsEmpty() {
+	permissions, err := options.Backend.ParsePermissions(entries)
+	if err != nil {
+		return backend.RobotCreate{}, fmt.Errorf("%w: %w", errEvaluateConfig, err)
+	}
+	if permissions.IsZero() {
 		return backend.RobotCreate{}, errNoPermissions
 	}
 

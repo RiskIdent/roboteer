@@ -139,7 +139,7 @@ func newRobotCreateRequest(robot backend.RobotCreate, now time.Time, suffix stri
 		Description: robot.RobotMetadata.String(), //nolint:staticcheck // want to be explicit that we take the String from the embedded metadata only
 		Duration:    daysUntil(now, robot.Expiry),
 		Level:       "system",
-		Permissions: robotPermissions(robot.Permissions),
+		Permissions: robotPermissions(robot.Permissions.(Permissions)),
 	}
 }
 

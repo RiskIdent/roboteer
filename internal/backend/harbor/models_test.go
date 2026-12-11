@@ -7,13 +7,12 @@ import (
 	"time"
 
 	"github.com/RiskIdent/roboteer/v2/internal/backend"
-	"github.com/RiskIdent/roboteer/v2/internal/config"
 	"github.com/go-openapi/strfmt"
 	"github.com/goharbor/go-client/pkg/sdk/v2.0/models"
 )
 
 func TestHarborAccess(t *testing.T) {
-	got := harborAccess(config.Access{
+	got := harborAccess(Access{
 		"repository": {"pull", "push"},
 		"artifact":   {"delete"},
 	})
@@ -30,12 +29,12 @@ func TestHarborAccess(t *testing.T) {
 }
 
 func TestRobotPermissions(t *testing.T) {
-	got := robotPermissions(config.Permissions{
-		System: config.Access{"project": {"create"}},
-		AllProjects: config.Access{
+	got := robotPermissions(Permissions{
+		System: Access{"project": {"create"}},
+		AllProjects: Access{
 			"repository": {"list"},
 		},
-		Projects: map[string]config.Access{
+		Projects: map[string]Access{
 			"zeta":  {"repository": {"push"}},
 			"alpha": {"repository": {"pull"}},
 		},
@@ -79,7 +78,7 @@ func TestRobotPermissions(t *testing.T) {
 }
 
 func TestRobotPermissionsEmpty(t *testing.T) {
-	if got := robotPermissions(config.Permissions{}); len(got) != 0 {
+	if got := robotPermissions(Permissions{}); len(got) != 0 {
 		t.Errorf("permissions = %#v, want none", got)
 	}
 }

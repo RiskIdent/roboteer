@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,44 +12,29 @@ import (
 func TestEvaluate(t *testing.T) {
 	t.Parallel()
 	cfg := mustParse(t, `
-		local lib = {
-		  project(name, access):: { kind: 'project', namespace: name, access: access },
-		  allProjects(access):: self.project('*', access),
-		  system(access):: { kind: 'system', access: access },
-		};
 		function(claims) [
-		  lib.project(claims.repo, { repository: ['push', 'pull'] }),
-		  lib.project(claims.repo, { repository: ['pull'], artifact: ['read'] }),
-		  if claims.repo == 'other' then lib.system({ project: ['create'] }),
-		  lib.allProjects({ repository: ['pull'] }),
-		  lib.system({ label: ['create'] }),
-		  { kind: 'system', namespace: '/', access: { label: ['update'] } },
+		  { repo: claims.repo, actions: ['pull'] },
+		  if claims.repo == 'other' then 'skipped',
+		  null,
+		  'text',
 		]
 	`)
 	got, err := cfg.Evaluate(map[string]any{"repo": "web"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Permissions{
-		Projects:    map[string]Access{"web": {"repository": {"pull", "push"}, "artifact": {"read"}}},
-		AllProjects: Access{"repository": {"pull"}},
-		System:      Access{"label": {"create", "update"}},
+	want := []json.RawMessage{
+		json.RawMessage(`{"actions":["pull"],"repo":"web"}`),
+		json.RawMessage(`"text"`),
 	}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("wrong permissions\nwant: %#v\ngot:  %#v", want, got)
+		t.Errorf("wrong entries\nwant: %s\ngot:  %s", want, got)
 	}
 }
 
 func TestEvaluateConcurrently(t *testing.T) {
 	t.Parallel()
-	cfg := mustParse(t, `
-		local lib = {
-		  project(name, access):: { kind: 'project', namespace: name, access: access },
-		  allProjects(access):: self.project('*', access),
-		  system(access):: { kind: 'system', access: access },
-		};
-		function(claims) [lib.project(claims.repo, { repository: ['pull'] })]
-	`)
+	cfg := mustParse(t, `function(claims) [claims.repo]`)
 	var wg sync.WaitGroup
 	for range 10 {
 		wg.Go(func() {
@@ -67,15 +53,6 @@ func TestEvaluateErrors(t *testing.T) {
 		source string
 	}{
 		{name: "not a list", source: `function(claims) { kind: 'system' }`},
-		{name: "unknown field", source: `function(claims) [{ kind: 'system', access: { a: ['b'] }, extra: 1 }]`},
-		{name: "unknown kind", source: `function(claims) [{ kind: 'robot', access: { a: ['b'] } }]`},
-		{name: "project without namespace", source: `function(claims) [{ kind: 'project', access: { a: ['b'] } }]`},
-		{name: "system with namespace", source: `function(claims) [{ kind: 'system', namespace: 'x', access: { a: ['b'] } }]`},
-		{name: "empty access", source: `function(claims) [{ kind: 'system', access: {} }]`},
-		{name: "empty actions", source: `function(claims) [{ kind: 'system', access: { a: [] } }]`},
-		{name: "null actions", source: `function(claims) [{ kind: 'system', access: { a: null } }]`},
-		{name: "empty action", source: `function(claims) [{ kind: 'system', access: { a: [''] } }]`},
-		{name: "empty resource", source: `function(claims) [{ kind: 'system', access: { '': ['b'] } }]`},
 		{name: "missing claim", source: `function(claims) [claims.missing]`},
 	}
 	for _, test := range tests {
@@ -112,7 +89,7 @@ func TestImportsAreReadOnce(t *testing.T) {
 	mainPath := filepath.Join(dir, "roboteer.jsonnet")
 	writeFile(t, mainPath, `
 		local roles = import 'roles.libsonnet';
-		function(claims) [{ kind: 'system', access: roles.pull }]
+		function(claims) [roles.pull]
 	`)
 	cfg, err := Load(mainPath)
 	if err != nil {
@@ -126,9 +103,9 @@ func TestImportsAreReadOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Access{"repository": {"pull"}}
-	if !reflect.DeepEqual(got.System, want) {
-		t.Errorf("wrong permissions\nwant: %#v\ngot:  %#v", want, got.System)
+	want := []json.RawMessage{json.RawMessage(`{"repository":["pull"]}`)}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("wrong entries\nwant: %s\ngot:  %s", want, got)
 	}
 }
 

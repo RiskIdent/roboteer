@@ -1,15 +1,11 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"log/slog"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"sync"
 
 	"github.com/google/go-jsonnet"
@@ -23,17 +19,6 @@ type Config struct {
 	files    importer
 	runtimes sync.Pool // *runtime, as a [jsonnet.VM] is not safe for concurrent use
 }
-
-// Permissions are the permissions granted to one token.
-// Actions are sorted and without duplicates.
-type Permissions struct {
-	Projects    map[string]Access `json:"projects" yaml:"projects"`
-	AllProjects Access            `json:"allProjects" yaml:"allProjects"`
-	System      Access            `json:"system" yaml:"system"`
-}
-
-// Access maps Harbor resources to actions, such as {"repository": ["pull", "push"]}.
-type Access map[string]Set[string]
 
 // Load reads and parses the config file.
 func Load(path string) (*Config, error) {
@@ -65,45 +50,35 @@ func Parse(path string, source []byte) (*Config, error) {
 	return c, nil
 }
 
-// Evaluate calls the config function with the claims as its "claims" argument,
-// and merges the returned permissions.
-func (c *Config) Evaluate(claims map[string]any) (Permissions, error) {
+// Evaluate calls the config function with the claims as its "claims" argument.
+// It returns the entries of the returned list as compact JSON, without the null entries.
+// The backend defines what the entries must look like.
+func (c *Config) Evaluate(claims map[string]any) ([]json.RawMessage, error) {
 	claimsJSON, err := json.Marshal(claims)
 	if err != nil {
-		return Permissions{}, fmt.Errorf("encode claims: %w", err)
+		return nil, fmt.Errorf("encode claims: %w", err)
 	}
 	output, err := c.evaluate(string(claimsJSON))
 	if err != nil {
-		return Permissions{}, err
+		return nil, err
 	}
-	var entries []*permissionEntry
-	decoder := json.NewDecoder(strings.NewReader(output))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&entries); err != nil {
-		return Permissions{}, fmt.Errorf("config must return a list of permissions: %w", err)
+	var entries []json.RawMessage
+	if err := json.Unmarshal([]byte(output), &entries); err != nil {
+		return nil, fmt.Errorf("config must return a list: %w", err)
 	}
-	return newPermissions(entries)
-}
-
-// IsEmpty reports whether no permissions are granted.
-func (p Permissions) IsEmpty() bool {
-	return len(p.Projects) == 0 && len(p.AllProjects) == 0 && len(p.System) == 0
-}
-
-// LogValue implements [slog.LogValuer], for the audit log.
-// Empty categories are logged as {} instead of null.
-func (p Permissions) LogValue() slog.Value {
-	p.Projects = emptyIfNil(p.Projects)
-	p.AllProjects = emptyIfNil(p.AllProjects)
-	p.System = emptyIfNil(p.System)
-	return slog.AnyValue(flowYAMLLogValue{p})
-}
-
-func emptyIfNil[M ~map[K]V, K comparable, V any](m M) M {
-	if m == nil {
-		return M{}
+	result := make([]json.RawMessage, 0, len(entries))
+	for _, entry := range entries {
+		var compact bytes.Buffer
+		if err := json.Compact(&compact, entry); err != nil {
+			return nil, err
+		}
+		// from "if cond then entry" without an else
+		if compact.String() == "null" {
+			continue
+		}
+		result = append(result, compact.Bytes())
 	}
-	return m
+	return result, nil
 }
 
 func (c *Config) evaluate(claimsJSON string) (string, error) {
@@ -188,84 +163,4 @@ func resolveImport(importedFrom, importedPath string) string {
 	}
 	dir, _ := filepath.Split(importedFrom)
 	return filepath.Join(dir, importedPath)
-}
-
-type permissionEntry struct {
-	Kind      string              `json:"kind"`
-	Namespace string              `json:"namespace"`
-	Access    map[string][]string `json:"access"`
-}
-
-func newPermissions(entries []*permissionEntry) (Permissions, error) {
-	var p Permissions
-	for i, entry := range entries {
-		if entry == nil {
-			continue // from "if cond then entry" without an else
-		}
-		if err := p.add(*entry); err != nil {
-			return Permissions{}, fmt.Errorf("permission %d: %w", i, err)
-		}
-	}
-	return p, nil
-}
-
-func (p *Permissions) add(entry permissionEntry) error {
-	if err := validateAccess(entry.Access); err != nil {
-		return err
-	}
-	switch entry.Kind {
-	case "system":
-		if entry.Namespace != "" && entry.Namespace != "/" {
-			return errors.New(`system permissions must have no namespace, or "/"`)
-		}
-		p.System.add(entry.Access)
-	case "project":
-		switch entry.Namespace {
-		case "":
-			return errors.New("project permissions require a namespace")
-		case "*":
-			p.AllProjects.add(entry.Access)
-		default:
-			if p.Projects == nil {
-				p.Projects = make(map[string]Access)
-			}
-			access := p.Projects[entry.Namespace]
-			access.add(entry.Access)
-			p.Projects[entry.Namespace] = access
-		}
-	default:
-		return fmt.Errorf(`unknown kind %q, must be "project" or "system"`, entry.Kind)
-	}
-	return nil
-}
-
-func validateAccess(access map[string][]string) error {
-	if len(access) == 0 {
-		return errors.New("access must not be empty")
-	}
-	for _, resource := range slices.Sorted(maps.Keys(access)) {
-		if resource == "" {
-			return errors.New("access resource must not be empty")
-		}
-		actions := access[resource]
-		if len(actions) == 0 {
-			return fmt.Errorf("access %q must have at least one action", resource)
-		}
-		if slices.Contains(actions, "") {
-			return fmt.Errorf("access %q must not have an empty action", resource)
-		}
-	}
-	return nil
-}
-
-func (a *Access) add(other map[string][]string) {
-	if *a == nil {
-		*a = make(Access, len(other))
-	}
-	for resource, actions := range other {
-		merged := (*a)[resource]
-		merged.AddSeq(slices.Values(actions))
-		slices.Sort(merged)
-		(*a)[resource] = merged
-	}
 }

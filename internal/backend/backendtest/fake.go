@@ -4,6 +4,9 @@ package backendtest
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"log/slog"
 	"maps"
 	"strconv"
 	"sync"
@@ -26,6 +29,17 @@ type Fake struct {
 
 func (f *Fake) Name() string {
 	return "Fake"
+}
+
+// ParsePermissions requires every entry to be a string.
+func (f *Fake) ParsePermissions(entries []json.RawMessage) (backend.Permissions, error) {
+	permissions := make(Permissions, len(entries))
+	for i, entry := range entries {
+		if err := json.Unmarshal(entry, &permissions[i]); err != nil {
+			return nil, fmt.Errorf("permission %s: %w", entry, err)
+		}
+	}
+	return permissions, nil
 }
 
 func (f *Fake) CreateRobot(_ context.Context, robot backend.RobotCreate) (backend.Robot, error) {
@@ -77,4 +91,15 @@ func (f *Fake) CleanupRobots(_ context.Context, now time.Time) (int, error) {
 
 func (f *Fake) Ping(context.Context) error {
 	return nil
+}
+
+// Permissions are the config entries that [Fake.ParsePermissions] parsed.
+type Permissions []string
+
+func (p Permissions) IsZero() bool {
+	return len(p) == 0
+}
+
+func (p Permissions) LogValue() slog.Value {
+	return slog.AnyValue([]string(p))
 }
