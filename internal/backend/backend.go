@@ -18,8 +18,7 @@ var (
 type Backend interface {
 	// Name is the service's name, as shown to users.
 	Name() string
-	// ParsePermissions parses the entries returned by the config,
-	// see [github.com/RiskIdent/roboteer/v2/internal/config.Config.Evaluate].
+	// ParsePermissions parses the entries returned by the config.
 	ParsePermissions(entries []json.RawMessage) (Permissions, error)
 	// CreateRobot returns [ErrRobotExists] if it couldn't find a free name.
 	// The robot's permissions must be from this backend's ParsePermissions, or it may panic.

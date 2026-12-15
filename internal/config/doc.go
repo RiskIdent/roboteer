@@ -13,6 +13,6 @@
 //
 // This package doesn't know what a permission looks like. The backend parses
 // them, see [github.com/RiskIdent/roboteer/v2/internal/backend.Backend].
-// An empty list grants nothing, so the token is rejected.
+// This package doesn't know what a permission looks like. The backend parses them.
 // Imports are resolved relative to the importing file.
 package config
