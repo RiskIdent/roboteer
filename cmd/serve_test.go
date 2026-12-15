@@ -155,8 +155,8 @@ func TestLoadOptionsEnvOfOtherSubcommand(t *testing.T) {
 	if err := LoadOptions(flags, &o); err != nil {
 		t.Fatal(err)
 	}
-	if o.HarborURL.Host != "harbor.example.com" {
-		t.Errorf("HarborURL = %v, want harbor.example.com", o.HarborURL)
+	if o.Harbor.URL.Host != "harbor.example.com" {
+		t.Errorf("Harbor.URL = %v, want harbor.example.com", o.Harbor.URL)
 	}
 
 	t.Setenv("ROBOTEER_HARBOR_URLL", "typo")

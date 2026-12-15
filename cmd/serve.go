@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/config"
 	"github.com/RiskIdent/roboteer/v2/internal/jwks"
 	"github.com/RiskIdent/roboteer/v2/internal/logger"
@@ -80,11 +79,7 @@ policy against their claims, and creates Harbor robot accounts.`,
 			return err
 		}
 
-		hc, err := harbor.New(
-			opt.HarborURL,
-			opt.HarborUsername,
-			opt.HarborPassword,
-		)
+		b, err := newBackend(opt.CommonOptions)
 		if err != nil {
 			return err
 		}
@@ -120,7 +115,7 @@ policy against their claims, and creates Harbor robot accounts.`,
 			Addr:               opt.Addr,
 			Log:                log,
 			Config:             cfg,
-			Backend:            hc,
+			Backend:            b,
 			RobotTTL:           opt.RobotTTL,
 			JWTOptionsByIssuer: jwtOptionsByIssuer,
 		})
