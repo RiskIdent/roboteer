@@ -13,6 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
+	"github.com/RiskIdent/roboteer/v2/internal/config"
 	"github.com/RiskIdent/roboteer/v2/internal/retry"
 )
 
@@ -46,7 +48,7 @@ func TestNormalizeRobotName(t *testing.T) {
 }
 
 // FuzzNormalizeRobotName checks that any input yields a name Harbor accepts.
-// Run longer with: go test ./internal/harbor -run '^$' -fuzz FuzzNormalizeRobotName -fuzztime 2h
+// Run longer with: go test ./internal/backend/harbor -run '^$' -fuzz FuzzNormalizeRobotName -fuzztime 2h
 func FuzzNormalizeRobotName(f *testing.F) {
 	for _, seed := range []string{
 		"repo:acme/foo:environment:harbor", "Repo:ACME/Foo", "::weird//..chars--", "ünïcode sub", "", ":::",
@@ -73,14 +75,14 @@ func TestNewRobotCreateRequest(t *testing.T) {
 	now := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name        string
-		metadata    RobotMetadata
+		metadata    backend.RobotMetadata
 		duration    int64
 		description string
 	}{
 		{name: "zero expiry", duration: 1, description: ""},
 		{
 			name: "rounded expiry",
-			metadata: RobotMetadata{
+			metadata: backend.RobotMetadata{
 				Description: "hello",
 				Expiry:      now.Add(25 * time.Hour),
 				DeleteToken: "sha256:token",
@@ -95,10 +97,12 @@ func TestNewRobotCreateRequest(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := newRobotCreateRequest(RobotCreate{
+			got := newRobotCreateRequest(backend.RobotCreate{
 				NameBase: "repo:acme/foo",
-				ProjectPermissions: map[string]Permissions{
-					"acme": {"repository": {"pull", "push"}},
+				Permissions: config.Permissions{
+					Projects: map[string]config.Access{
+						"acme": {"repository": {"pull", "push"}},
+					},
 				},
 				RobotMetadata: test.metadata,
 			}, now, "abcd1234")
@@ -163,7 +167,7 @@ func TestCreateRobotRetriesOnServerError(t *testing.T) {
 	})
 
 	synctest.Test(t, func(t *testing.T) {
-		if _, err := c.CreateRobot(t.Context(), RobotCreate{NameBase: "repo:acme/foo"}); err != nil {
+		if _, err := c.CreateRobot(t.Context(), backend.RobotCreate{NameBase: "repo:acme/foo"}); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -184,11 +188,13 @@ func TestCreateRobotRetriesOnConflict(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": 1, "name": "robot$" + name, "secret": "s"})
 	})
 
-	created, err := c.CreateRobot(t.Context(), RobotCreate{
+	created, err := c.CreateRobot(t.Context(), backend.RobotCreate{
 		NameBase:    "repo:acme/foo",
 		Description: "desc",
-		ProjectPermissions: map[string]Permissions{
-			"acme": {"repository": {"pull", "push"}},
+		Permissions: config.Permissions{
+			Projects: map[string]config.Access{
+				"acme": {"repository": {"pull", "push"}},
+			},
 		},
 	})
 	if err != nil {
@@ -217,13 +223,15 @@ func TestCreateRobotGivesUpAfterAttempts(t *testing.T) {
 		w.WriteHeader(http.StatusConflict)
 	})
 
-	if _, err := c.CreateRobot(t.Context(), RobotCreate{
+	if _, err := c.CreateRobot(t.Context(), backend.RobotCreate{
 		NameBase:    "repo:acme/foo",
 		Description: "desc",
-		ProjectPermissions: map[string]Permissions{
-			"acme": {"repository": {"pull", "push"}},
+		Permissions: config.Permissions{
+			Projects: map[string]config.Access{
+				"acme": {"repository": {"pull", "push"}},
+			},
 		},
-	}); !errors.Is(err, ErrRobotExists) {
+	}); !errors.Is(err, backend.ErrRobotExists) {
 		t.Fatalf("err = %v, want ErrRobotExists", err)
 	}
 	if calls != nameConflictRetry.MaxAttempts {
@@ -231,11 +239,23 @@ func TestCreateRobotGivesUpAfterAttempts(t *testing.T) {
 	}
 }
 
+func TestNonIntegerRobotIDIsNotFound(t *testing.T) {
+	c := fakeHarbor(t, func(http.ResponseWriter, string) {
+		t.Error("unexpected request to Harbor")
+	})
+	if _, err := c.GetRobot(t.Context(), "abc"); !errors.Is(err, backend.ErrRobotNotFound) {
+		t.Errorf("GetRobot() error = %v, want ErrRobotNotFound", err)
+	}
+	if err := c.DeleteRobot(t.Context(), "abc"); !errors.Is(err, backend.ErrRobotNotFound) {
+		t.Errorf("DeleteRobot() error = %v, want ErrRobotNotFound", err)
+	}
+}
+
 func TestCleanupRobots(t *testing.T) {
 	os.Clearenv() // Prevent proxy settings from redirecting local test traffic.
 	now := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
 	desc := func(managedBy string, expiry time.Time) string {
-		return RobotMetadata{ManagedBy: managedBy, Expiry: expiry}.String()
+		return backend.RobotMetadata{ManagedBy: managedBy, Expiry: expiry}.String()
 	}
 	type robotJSON struct {
 		ID          int64  `json:"id"`

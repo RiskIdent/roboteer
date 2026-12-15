@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/config"
-	"github.com/RiskIdent/roboteer/v2/internal/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/jwks"
 	"github.com/RiskIdent/roboteer/v2/internal/logger"
 	"github.com/RiskIdent/roboteer/v2/internal/metrics"
@@ -120,7 +120,7 @@ policy against their claims, and creates Harbor robot accounts.`,
 			Addr:               opt.Addr,
 			Log:                log,
 			Config:             cfg,
-			Harbor:             hc,
+			Backend:            hc,
 			RobotTTL:           opt.RobotTTL,
 			JWTOptionsByIssuer: jwtOptionsByIssuer,
 		})

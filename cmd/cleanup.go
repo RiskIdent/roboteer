@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/RiskIdent/roboteer/v2/internal/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
 	"github.com/RiskIdent/roboteer/v2/internal/logger"
 	"github.com/RiskIdent/roboteer/v2/internal/tracing"
 	"github.com/spf13/cobra"
