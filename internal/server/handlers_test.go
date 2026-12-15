@@ -22,17 +22,9 @@ func TestBuildRobotCreate(t *testing.T) {
 	setTime(t, fixedNow)
 
 	cfg := mustParseConfig(t, `
-		local lib = {
-		  project(name, access):: { kind: 'project', namespace: name, access: access },
-		  allProjects(access):: self.project('*', access),
-		  system(access):: { kind: 'system', access: access },
-		};
 		function(claims) [
-		  lib.project(std.split(claims.repository, '/')[1], { resource: ['project-action'] }),
-		  lib.project(std.split(claims.repository, '/')[1], { resource: ['role-action', 'project-action'] }),
-		  lib.allProjects({ resource: ['all-project-action'] }),
-		  lib.system({ resource: ['system-action'] }),
-		  if claims.repository == 'other/repo' then lib.system({ resource: ['other-action'] }),
+		  'pull:' + claims.repository,
+		  if claims.repository == 'other/repo' then 'push:other/repo',
 		]
 	`)
 	token := jwt.New()
@@ -45,6 +37,7 @@ func TestBuildRobotCreate(t *testing.T) {
 
 	got, err := buildRobotCreate(robotCreateOptions{
 		Config:      cfg,
+		Backend:     &backendtest.Fake{},
 		Token:       token,
 		Subject:     "oidc-user",
 		Name:        "requested-name",
@@ -56,14 +49,8 @@ func TestBuildRobotCreate(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := backend.RobotCreate{
-		NameBase: "requested-name",
-		Permissions: config.Permissions{
-			Projects: map[string]config.Access{
-				"api": {"resource": {"project-action", "role-action"}},
-			},
-			AllProjects: config.Access{"resource": {"all-project-action"}},
-			System:      config.Access{"resource": {"system-action"}},
-		},
+		NameBase:    "requested-name",
+		Permissions: backendtest.Permissions{"pull:acme/api"},
 		Expiry:      fixedNow.Add(2 * time.Hour),
 		Description: `Robot account for OIDC user "oidc-user"`,
 		DeleteToken: "sha256:798a0ba5da468a14f0f9a0269b2f0ee010ff23b764d0e2ddd83381590da87bb0",
@@ -86,20 +73,26 @@ func TestBuildRobotCreateErrors(t *testing.T) {
 	}{
 		{
 			name:   "no permissions",
-			config: mustParseConfig(t, `function(claims) [if claims.repository == 'acme/api' then {}]`),
+			config: mustParseConfig(t, `function(claims) [if claims.repository == 'acme/api' then 'pull']`),
 			want:   errNoPermissions,
 		},
 		{
 			name:   "evaluate",
-			config: mustParseConfig(t, `function(claims) [{ kind: 'unknown', access: { resource: ['action'] } }]`),
+			config: mustParseConfig(t, `function(claims) [claims.missing]`),
+			want:   errEvaluateConfig,
+		},
+		{
+			name:   "parse",
+			config: mustParseConfig(t, `function(claims) [{ not: 'a string' }]`),
 			want:   errEvaluateConfig,
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := buildRobotCreate(robotCreateOptions{
-				Config: test.config,
-				Token:  token,
+				Config:  test.config,
+				Backend: &backendtest.Fake{},
+				Token:   token,
 			})
 			if !errors.Is(err, test.want) {
 				t.Fatalf("buildRobotCreate() error = %v, want %v", err, test.want)
