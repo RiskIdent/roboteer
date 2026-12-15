@@ -144,7 +144,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.Log.ErrorContext(ctx, "build robot create request", slog.Any("error", err))
-		writeProblem(w, http.StatusInternalServerError, "failed to evaluate permissions from config")
+		writeProblem(w, http.StatusInternalServerError, fmt.Sprintf("failed to evaluate permissions from config: %s", err))
 		return
 	}
 	created, err := s.Backend.CreateRobot(ctx, robot)
@@ -164,7 +164,7 @@ func (s *Server) postRobot(w http.ResponseWriter, r *http.Request) {
 			slog.Any("permissions", robot.Permissions),
 			slog.Any("error", err),
 		)
-		writeProblem(w, http.StatusBadGateway, "failed to create robot account in "+s.Backend.Name())
+		writeProblem(w, http.StatusBadGateway, fmt.Sprintf("failed to create robot account in %s: %s", s.Backend.Name(), err))
 		return
 	}
 	s.Log.InfoContext(ctx, "created robot account",
