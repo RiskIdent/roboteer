@@ -149,7 +149,7 @@
       }
     },
     "existingConfigMap": {
-      "description": "Name of an existing ConfigMap to use instead of \"config\". It must have the key \"roboteer-harbor.jsonnet\". Pods are not restarted when it changes.",
+      "description": "Name of an existing ConfigMap to use instead of \"config\". It must have the key \"roboteer.jsonnet\". Pods are not restarted when it changes.",
       "type": "string"
     },
     "flags": {

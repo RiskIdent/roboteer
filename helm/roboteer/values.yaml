@@ -304,7 +304,7 @@ cleanup:
 config: |
   function(claims) []
 
-# -- Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer-harbor.jsonnet".
+# -- Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer.jsonnet".
 # Pods are not restarted when it changes.
 # @section -- Config
 existingConfigMap: ""

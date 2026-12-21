@@ -1,6 +1,7 @@
 package reposilite
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -18,7 +19,8 @@ import (
 )
 
 // fakeReposilite mimics the quirks of Reposilite's token API:
-// PUT overwrites, and GET responds 403 for missing tokens.
+// PUT overwrites and generates a secret if none is sent,
+// names must be shorter than 255 characters, and GET responds 403 for missing tokens.
 type fakeReposilite struct {
 	mu       sync.Mutex
 	tokens   map[string]tokenCreateRequest
@@ -29,6 +31,10 @@ type fakeReposilite struct {
 	allTaken bool
 	// notManager makes the credentials lack the manager permission.
 	notManager bool
+	// failPuts is how many of the next PUTs respond 503 after saving the token.
+	failPuts int
+	// putSecrets are the secrets sent in every PUT.
+	putSecrets []string
 }
 
 func newFakeReposilite(t *testing.T) (*fakeReposilite, *Client) {
@@ -92,8 +98,21 @@ func (f *fakeReposilite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		if len(name) >= 255 {
+			writeError(w, http.StatusInternalServerError, "")
+			return
+		}
+		f.putSecrets = append(f.putSecrets, req.Secret)
+		if req.Secret == "" {
+			req.Secret = rand.Text()
+		}
 		f.tokens[name] = req
-		_ = json.NewEncoder(w).Encode(tokenCreateResponse{Secret: "secret-" + name})
+		if f.failPuts > 0 {
+			f.failPuts--
+			writeError(w, http.StatusServiceUnavailable, "")
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"secret": req.Secret})
 	case r.Method == http.MethodDelete:
 		if _, ok := f.tokens[name]; !ok {
 			writeError(w, http.StatusNotFound, "Token not found")
@@ -127,11 +146,9 @@ func TestRobotLifecycle(t *testing.T) {
 	if !strings.HasPrefix(created.ID, "repo-acme-foo-ref-refs-heads-main-") || created.Name != created.ID {
 		t.Errorf("unexpected ID %q and name %q", created.ID, created.Name)
 	}
-	if created.Secret != "secret-"+created.ID {
-		t.Errorf("secret = %q, want the one from the response", created.Secret)
-	}
 	wantRequest := tokenCreateRequest{
 		Type:        "PERSISTENT",
+		Secret:      created.Secret,
 		Routes:      []route{{"/releases/com/acme/", []string{"r", "w"}}},
 		ExpiresAt:   expiry,
 		Description: metadata.String(),
@@ -255,5 +272,33 @@ func TestCreateRobotDoesNotOverwrite(t *testing.T) {
 	}
 	if len(fake.tokens) != 0 {
 		t.Errorf("created %d tokens, want none", len(fake.tokens))
+	}
+}
+
+func TestCreateRobotRetrySendsSameSecret(t *testing.T) {
+	fake, c := newFakeReposilite(t)
+	fake.failPuts = 1
+	var created backend.Robot
+	synctest.Test(t, func(t *testing.T) {
+		var err error
+		created, err = c.CreateRobot(t.Context(), backend.RobotCreate{NameBase: "foo", Permissions: Permissions{"/": {"r"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	if len(fake.putSecrets) != 2 || created.Secret == "" ||
+		fake.putSecrets[0] != created.Secret || fake.putSecrets[1] != created.Secret {
+		t.Errorf("PUT secrets = %q, want 2 times the returned %q", fake.putSecrets, created.Secret)
+	}
+}
+
+func TestCreateRobotWithLongName(t *testing.T) {
+	_, c := newFakeReposilite(t)
+	created, err := c.CreateRobot(t.Context(), backend.RobotCreate{NameBase: strings.Repeat("a", 300), Permissions: Permissions{"/": {"r"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(created.ID) != maxNameLen {
+		t.Errorf("name is %d chars, want %d", len(created.ID), maxNameLen)
 	}
 }

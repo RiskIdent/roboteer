@@ -50,7 +50,7 @@ helm install roboteer oci://ghcr.io/riskident/charts/roboteer --version 2.0.0
 | config | string | `"function(claims) []\n"` | Jsonnet config mapping token claims to Harbor or Reposilite permissions, see roboteer-harbor.jsonnet or roboteer-reposilite.jsonnet in the repo. Stored in a ConfigMap and passed as --config. Set it from a file with:   helm install ... --set-file config=roboteer-harbor.jsonnet The default rejects every token. |
 | env | list | `[]` | Environment variables for the server and cleanup containers. |
 | envFrom | list | `[]` | Load all keys of a Secret or ConfigMap as environment variables. |
-| existingConfigMap | string | `""` | Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer-harbor.jsonnet". Pods are not restarted when it changes. |
+| existingConfigMap | string | `""` | Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer.jsonnet". Pods are not restarted when it changes. |
 | flags.harbor-url | string | `""` | Harbor URL. Set either this or reposilite-url. |
 | flags.harbor-username | string | `"admin"` | Harbor username. |
 | flags.log-format | string | `"json"` | Log format of the app. |

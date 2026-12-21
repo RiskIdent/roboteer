@@ -25,8 +25,8 @@ import (
 var _ backend.Backend = (*Client)(nil)
 
 const (
-	// maxNameLen is the size of Reposilite's token name column.
-	maxNameLen    = 255
+	// maxNameLen is one less than Reposilite's MAX_TOKEN_NAME, as Reposilite checks name.length < MAX_TOKEN_NAME.
+	maxNameLen    = 254
 	managedByName = "roboteer"
 )
 
@@ -71,13 +71,10 @@ func (c *Client) Name() string {
 
 type tokenCreateRequest struct {
 	Type        string    `json:"type"`
+	Secret      string    `json:"secret"`
 	Routes      []route   `json:"routes"`
 	ExpiresAt   time.Time `json:"expiresAt,omitzero"`
 	Description string    `json:"description"`
-}
-
-type tokenCreateResponse struct {
-	Secret string `json:"secret"`
 }
 
 // tokenDetails skips the routes, as Reposilite's response shape for them
@@ -97,6 +94,8 @@ func (t tokenDetails) robot() backend.Robot {
 
 // CreateRobot checks that the name is free first, as Reposilite would
 // otherwise overwrite the existing token.
+// It sends its own secret, so a retried PUT that overlaps a slow earlier attempt
+// can't leave the token with a different secret than the one returned.
 func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
 	name := normalizeRobotName(robot.NameBase, strings.ToLower(rand.Text()[:8]))
 	switch _, err := c.GetRobot(ctx, name); {
@@ -108,18 +107,18 @@ func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (ba
 
 	request := tokenCreateRequest{
 		Type:        "PERSISTENT",
+		Secret:      rand.Text(), // setting password explicitly, just in case there's a race condition of a timed-out HTTP request and a retry
 		Routes:      robot.Permissions.(Permissions).routes(),
 		ExpiresAt:   robot.Expiry.UTC().Truncate(time.Second),
 		Description: robot.RobotMetadata.String(), //nolint:staticcheck // want to be explicit that we take the String from the embedded metadata only
 	}
-	var resp tokenCreateResponse
-	if err := c.do(ctx, http.MethodPut, "api/tokens/"+name, request, &resp); err != nil {
+	if err := c.do(ctx, http.MethodPut, "api/tokens/"+name, request, nil); err != nil {
 		return backend.Robot{}, fmt.Errorf("create robot: %w", err)
 	}
 	return backend.Robot{
 		ID:            name,
 		Name:          name,
-		Secret:        resp.Secret,
+		Secret:        request.Secret,
 		RobotMetadata: robot.RobotMetadata,
 	}, nil
 }
