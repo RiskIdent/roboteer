@@ -37,7 +37,7 @@ type fakeReposilite struct {
 	putSecrets []string
 }
 
-func newFakeReposilite(t *testing.T) (*fakeReposilite, *Client) {
+func newFakeReposilite(t *testing.T) (*fakeReposilite, *Backend) {
 	t.Helper()
 	os.Clearenv() // Prevent proxy settings from redirecting local test traffic.
 	fake := &fakeReposilite{tokens: map[string]tokenCreateRequest{}}

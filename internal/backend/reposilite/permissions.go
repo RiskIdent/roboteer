@@ -24,7 +24,7 @@ var _ backend.Permissions = Permissions{}
 // "r" (read) and "w" (write).
 type Permissions map[string]util.Set[string]
 
-func (c *Client) ParsePermissions(entries []json.RawMessage) (backend.Permissions, error) {
+func (c *Backend) ParsePermissions(entries []json.RawMessage) (backend.Permissions, error) {
 	return ParsePermissions(entries)
 }
 

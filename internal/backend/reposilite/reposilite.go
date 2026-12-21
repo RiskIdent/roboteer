@@ -22,7 +22,7 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
-var _ backend.Backend = (*Client)(nil)
+var _ backend.Backend = (*Backend)(nil)
 
 const (
 	// maxNameLen is one less than Reposilite's MAX_TOKEN_NAME, as Reposilite checks name.length < MAX_TOKEN_NAME.
@@ -38,14 +38,14 @@ var (
 	validName        = regexp.MustCompile(`^[a-z0-9-]+$`)
 )
 
-type Client struct {
+type Backend struct {
 	baseURL  *url.URL
 	username string
 	password string
 	http     *http.Client
 }
 
-func New(reposiliteURL *url.URL, username, password string) (*Client, error) {
+func New(reposiliteURL *url.URL, username, password string) (*Backend, error) {
 	if err := (validation.Errors{
 		"url":      validation.Validate(reposiliteURL, validation.Required),
 		"username": validation.Validate(username, validation.Required),
@@ -56,7 +56,7 @@ func New(reposiliteURL *url.URL, username, password string) (*Client, error) {
 	if reposiliteURL.Scheme == "" || reposiliteURL.Host == "" {
 		return nil, fmt.Errorf("reposilite url %q must include scheme and host, e.g. https://maven.example.com", reposiliteURL)
 	}
-	return &Client{
+	return &Backend{
 		baseURL:  reposiliteURL,
 		username: username,
 		password: password,
@@ -67,7 +67,7 @@ func New(reposiliteURL *url.URL, username, password string) (*Client, error) {
 	}, nil
 }
 
-func (c *Client) Name() string {
+func (c *Backend) Name() string {
 	return "Reposilite"
 }
 
@@ -98,7 +98,7 @@ func (t tokenDetails) robot() backend.Robot {
 // otherwise overwrite the existing token.
 // It sends its own secret, so a retried PUT that overlaps a slow earlier attempt
 // can't leave the token with a different secret than the one returned.
-func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
+func (c *Backend) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
 	name := normalizeRobotName(robot.NameBase, strings.ToLower(rand.Text()[:8]))
 	switch _, err := c.GetRobot(ctx, name); {
 	case err == nil:
@@ -137,7 +137,7 @@ func normalizeRobotName(base, suffix string) string {
 
 // GetRobot treats 403 as not found, as that's what Reposilite responds
 // with for missing tokens, even to managers.
-func (c *Client) GetRobot(ctx context.Context, id string) (backend.Robot, error) {
+func (c *Backend) GetRobot(ctx context.Context, id string) (backend.Robot, error) {
 	if !isValidName(id) {
 		return backend.Robot{}, backend.ErrRobotNotFound
 	}
@@ -151,7 +151,7 @@ func (c *Client) GetRobot(ctx context.Context, id string) (backend.Robot, error)
 	return resp.robot(), nil
 }
 
-func (c *Client) DeleteRobot(ctx context.Context, id string) error {
+func (c *Backend) DeleteRobot(ctx context.Context, id string) error {
 	if !isValidName(id) {
 		return backend.ErrRobotNotFound
 	}
@@ -172,7 +172,7 @@ func isValidName(id string) bool {
 
 // Ping also checks that the credentials are for a manager token,
 // as Reposilite responds 403 to non-managers for every token, which we treat as not found.
-func (c *Client) Ping(ctx context.Context) error {
+func (c *Backend) Ping(ctx context.Context) error {
 	var resp struct {
 		Permissions []struct {
 			Identifier string `json:"identifier"`
@@ -191,7 +191,7 @@ func (c *Client) Ping(ctx context.Context) error {
 
 // CleanupRobots deletes every token created by roboteer whose expiry has passed,
 // as Reposilite keeps expired tokens forever.
-func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
+func (c *Backend) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
 	var tokens []tokenDetails
 	if err := c.do(ctx, http.MethodGet, endpointToken, nil, &tokens); err != nil {
 		return 0, fmt.Errorf("list robots: %w", err)
@@ -237,7 +237,7 @@ func hasStatus(err error, code int) bool {
 }
 
 // do sends a JSON request, retrying transient errors. All our requests are idempotent.
-func (c *Client) do(ctx context.Context, method, path string, body, result any) error {
+func (c *Backend) do(ctx context.Context, method, path string, body, result any) error {
 	return retry.DefaultBackoff.Do(ctx, func(ctx context.Context) error {
 		err := c.doOnce(ctx, method, path, body, result)
 		if isTransient(err) {
@@ -247,7 +247,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, result any) 
 	})
 }
 
-func (c *Client) doOnce(ctx context.Context, method, path string, body, result any) error {
+func (c *Backend) doOnce(ctx context.Context, method, path string, body, result any) error {
 	var reqBody io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
