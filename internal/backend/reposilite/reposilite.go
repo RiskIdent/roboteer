@@ -277,6 +277,7 @@ func (c *Client) doOnce(ctx context.Context, method, path string, body, result a
 		return apiErr
 	}
 	if result == nil {
+		_, _ = io.Copy(io.Discard, resp.Body)
 		return nil
 	}
 	if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
