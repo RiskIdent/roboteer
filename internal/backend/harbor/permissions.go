@@ -27,7 +27,7 @@ type Permissions struct {
 // Access maps Harbor resources to actions, such as {"repository": ["pull", "push"]}.
 type Access map[string]util.Set[string]
 
-func (c *Client) ParsePermissions(entries []json.RawMessage) (backend.Permissions, error) {
+func (c *Backend) ParsePermissions(entries []json.RawMessage) (backend.Permissions, error) {
 	return ParsePermissions(entries)
 }
 

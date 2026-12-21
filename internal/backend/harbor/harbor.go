@@ -24,7 +24,7 @@ import (
 	"github.com/goharbor/go-client/pkg/sdk/v2.0/models"
 )
 
-var _ backend.Backend = (*Client)(nil)
+var _ backend.Backend = (*Backend)(nil)
 
 const (
 	maxNameLen = 128
@@ -39,11 +39,11 @@ var (
 	nameConflictRetry = retry.Backoff{MaxAttempts: 5} // intentionally no delays
 )
 
-type Client struct {
+type Backend struct {
 	api *v2client.HarborAPI
 }
 
-func New(harborURL *url.URL, username, password string) (*Client, error) {
+func New(harborURL *url.URL, username, password string) (*Backend, error) {
 	if err := (validation.Errors{
 		"url":      validation.Validate(harborURL, validation.Required),
 		"username": validation.Validate(username, validation.Required),
@@ -55,7 +55,7 @@ func New(harborURL *url.URL, username, password string) (*Client, error) {
 	if harborURL.Scheme == "" || harborURL.Host == "" {
 		return nil, fmt.Errorf("harbor url %q must include scheme and host, e.g. https://harbor.example.com", harborURL)
 	}
-	return &Client{api: newHarborAPI(harborURL, username, password)}, nil
+	return &Backend{api: newHarborAPI(harborURL, username, password)}, nil
 }
 
 // newHarborAPI only populates the services we use, as [v2client.New] can't
@@ -71,11 +71,11 @@ func newHarborAPI(harborURL *url.URL, username, password string) *v2client.Harbo
 	}
 }
 
-func (c *Client) Name() string {
+func (c *Backend) Name() string {
 	return "Harbor"
 }
 
-func (c *Client) GetRobot(ctx context.Context, id string) (backend.Robot, error) {
+func (c *Backend) GetRobot(ctx context.Context, id string) (backend.Robot, error) {
 	robotID, err := parseRobotID(id)
 	if err != nil {
 		return backend.Robot{}, err
@@ -109,7 +109,7 @@ func normalizeRobotName(base, suffix string) string {
 }
 
 // CreateRobot creates a project-level robot account with pull and push access to project.
-func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
+func (c *Backend) CreateRobot(ctx context.Context, robot backend.RobotCreate) (backend.Robot, error) {
 	now := time.Now()
 	created, err := retry.DefaultBackoff.DoValues(ctx, func(ctx context.Context) (backend.Robot, error) {
 		created, err := c.createRobotWithUniqueName(ctx, robot, now)
@@ -122,7 +122,7 @@ func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (ba
 }
 
 // createRobotWithUniqueName tries new random name suffixes until one isn't taken.
-func (c *Client) createRobotWithUniqueName(ctx context.Context, robot backend.RobotCreate, now time.Time) (backend.Robot, error) {
+func (c *Backend) createRobotWithUniqueName(ctx context.Context, robot backend.RobotCreate, now time.Time) (backend.Robot, error) {
 	return nameConflictRetry.DoValues(ctx, func(ctx context.Context) (backend.Robot, error) {
 		request := newRobotCreateRequest(robot, now, strings.ToLower(rand.Text()[:8]))
 		created, err := c.createRobot(ctx, request)
@@ -153,7 +153,7 @@ func daysUntil(now, date time.Time) int64 {
 	return max(1, duration) // Harbor robot duration must be at least 1
 }
 
-func (c *Client) createRobot(ctx context.Context, request *models.RobotCreate) (backend.Robot, error) {
+func (c *Backend) createRobot(ctx context.Context, request *models.RobotCreate) (backend.Robot, error) {
 	resp, err := c.api.Robot.CreateRobot(ctx, robot.NewCreateRobotParams().WithRobot(request))
 	if err != nil {
 		return backend.Robot{}, err
@@ -194,7 +194,7 @@ func isConflict(err error) bool {
 
 // DeleteRobot retries a 404 before reporting it as [backend.ErrRobotNotFound],
 // as it might come from a reverse proxy that can't reach Harbor.
-func (c *Client) DeleteRobot(ctx context.Context, id string) error {
+func (c *Backend) DeleteRobot(ctx context.Context, id string) error {
 	robotID, err := parseRobotID(id)
 	if err != nil {
 		return err
@@ -225,7 +225,7 @@ func prettyRobotDeleteError(err error) error {
 }
 
 // Ping pings the harbor api to check if it is reachable.
-func (c *Client) Ping(ctx context.Context) error {
+func (c *Backend) Ping(ctx context.Context) error {
 	if _, err := c.api.Ping.GetPing(ctx, ping.NewGetPingParams()); err != nil {
 		return fmt.Errorf("ping harbor: %w", err)
 	}
@@ -233,7 +233,7 @@ func (c *Client) Ping(ctx context.Context) error {
 }
 
 // CleanupRobots deletes every robot account created by harbor-roboteer whose expiry has passed.
-func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
+func (c *Backend) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
 	var expired []backend.Robot
 	for page := int64(1); ; page++ {
 		resp, err := retry.DefaultBackoff.DoValues(ctx, func(ctx context.Context) (*robot.ListRobotOK, error) {
