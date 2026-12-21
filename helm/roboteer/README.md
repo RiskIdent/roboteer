@@ -47,17 +47,19 @@ helm install roboteer oci://ghcr.io/riskident/charts/roboteer --version 2.0.0
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | args | list | `[]` | Extra command-line arguments. |
-| config | string | `"function(claims) []\n"` | Jsonnet config mapping token claims to e.g Harbor permissions, see roboteer.jsonnet in the repo. Stored in a ConfigMap and passed as --config. Set it from a file with:   helm install ... --set-file config=roboteer.jsonnet The default rejects every token. |
+| config | string | `"function(claims) []\n"` | Jsonnet config mapping token claims to Harbor or Reposilite permissions, see roboteer-harbor.jsonnet or roboteer-reposilite.jsonnet in the repo. Stored in a ConfigMap and passed as --config. Set it from a file with:   helm install ... --set-file config=roboteer-harbor.jsonnet The default rejects every token. |
 | env | list | `[]` | Environment variables for the server and cleanup containers. |
 | envFrom | list | `[]` | Load all keys of a Secret or ConfigMap as environment variables. |
-| existingConfigMap | string | `""` | Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer.jsonnet". Pods are not restarted when it changes. |
-| flags.harbor-url | string | `""` | Harbor URL. |
+| existingConfigMap | string | `""` | Name of an existing ConfigMap to use instead of "config". It must have the key "roboteer-harbor.jsonnet". Pods are not restarted when it changes. |
+| flags.harbor-url | string | `""` | Harbor URL. Set either this or reposilite-url. |
 | flags.harbor-username | string | `"admin"` | Harbor username. |
 | flags.log-format | string | `"json"` | Log format of the app. |
 | flags.log-level | string | `"info"` | Log level of the app. |
 | flags.oidc-audience | string | `"roboteer"` | OIDC audience. |
 | flags.oidc-ca-bundle | list | `[]` | PEM-encoded CA certificate bundle paths or globs. |
 | flags.oidc-issuer | string or string[] | `[]` | OIDC issuer URL or list of issuer URLs. |
+| flags.reposilite-url | string | `""` | Reposilite URL. Set either this or harbor-url. |
+| flags.reposilite-username | string | `""` | Reposilite username, i.e the name of an access token with the manager permission. |
 | flags.robot-ttl | string | `"1h"` | Robot account time to live. |
 
 ### Horizontal Pod Autoscaler

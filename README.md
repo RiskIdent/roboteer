@@ -1,6 +1,6 @@
 # Roboteer
 
-API to run next to services like Harbor to map OIDC to robot accounts.
+API to run next to services like Harbor or Reposilite to map OIDC to robot accounts.
 
 Harbor supports OIDC, but only via web login flow (see <https://github.com/goharbor/community/issues/302>).
 Meaning that if you want services to access Harbor, then you can't use OIDC.
@@ -16,9 +16,14 @@ Process is then:
 3. `roboteer` creates a short-lived Harbor robot account for the JWT
 4. You use the robot account's credentials when doing `docker pull/push`
 
+It also supports [Reposilite](https://reposilite.com/) (a Maven repository),
+where it creates short-lived access tokens instead.
+
 ## Install
 
-Run the `roboteer` server next to your Harbor.
+Run the `roboteer` server next to your Harbor or Reposilite.
+Each server targets one of them, depending on if you set `--harbor-url` or `--reposilite-url`.
+Run multiple servers to support both.
 Recommended to use our Helm chart.
 
 ### Helm
@@ -28,12 +33,12 @@ See [./helm/roboteer](./helm/roboteer/README.md)
 Chart is available on GitHub Container Registry: <https://github.com/RiskIdent/roboteer/pkgs/container/charts%2Froboteer>
 
 ```bash
-# must specify required flags in values.yaml, such as oidc-issuer, harbor-url, etc
+# must specify required flags in values.yaml, such as oidc-issuer, harbor-url or reposilite-url, etc
 
 helm install roboteer oci://ghcr.io/riskident/charts/roboteer \
   --version 2.0.0 \
   -f values.yaml \
-  --set-file config=roboteer.jsonnet
+  --set-file config=roboteer-harbor.jsonnet
 ```
 
 ### Docker
@@ -58,12 +63,18 @@ Attestations exist for the binaries, zip files, and tarballs: <https://github.co
 
 ## Config
 
-The config maps claims from a validated OIDC token to Harbor permissions. It is
-a [Jsonnet](https://jsonnet.org/) file that evaluates to a
-`function(claims)` and returns a list of permission objects. Pass the file with
-`--config` (or `$ROBOTEER_CONFIG`). Returning an empty list rejects the token.
+The config maps claims from a validated OIDC token to Harbor or Reposilite permissions.
+It is a [Jsonnet](https://jsonnet.org/) file that evaluates to a `function(claims)`
+and returns a list of permission objects.
+Pass the file with `--config` (or `$ROBOTEER_CONFIG`).
+Returning an empty list rejects the token.
 
-See [./roboteer.jsonnet](./roboteer.jsonnet) for a full example.
+See <https://jsonnet.org/ref/stdlib.html> for list of Jsonnet utility
+functions available.
+
+### Harbor permissions
+
+See [./roboteer-harbor.jsonnet](./roboteer-harbor.jsonnet) for a full example.
 
 Each permission has a `kind` (`project` or `system`) and an `access` object that
 maps Harbor resources to actions.
@@ -301,8 +312,130 @@ function(claims)
 
 </details>
 
-See <https://jsonnet.org/ref/stdlib.html> for list of Jsonnet utility
-functions available.
+### Reposilite permissions
+
+Requires Reposilite v3.6.0 or later.
+
+See [./roboteer-reposilite.jsonnet](./roboteer-reposilite.jsonnet) for a full example.
+
+Each permission has a `path` and `permissions` that maps the token to Reposilite routes.
+
+- To grant read access, set `{ path: "/releases/", permissions: [ "r" ] }`
+
+- To grant write access, set `{ path: "/releases/", permissions: [ "r", "w" ] }`
+
+- The `path` are Reposilite permission routes: <https://reposilite.com/guide/routes>
+
+- `null` entries are ignored, and can be used to conditionally grant access.
+  In Jsonnet, `if someCondition then { ... }` is the same as `if someCondition then { ... } else null`
+
+<details><summary>Deny everything</summary>
+
+```jsonnet
+function(claims) [
+  // returns no permissions => no access granted => means "reject all JWTs"
+]
+```
+
+</details>
+
+<details><summary>Grant unconditional read access to one repository</summary>
+
+```jsonnet
+function(claims) [
+  // Does not make use of 'claims' at all, so every JWT gets access to 'releases'
+  {
+    path: '/releases/',
+    permissions: [ "r" ],
+  },
+]
+```
+
+</details>
+
+<details><summary>Grant read access to repository depending on token claim</summary>
+
+```jsonnet
+function(claims)
+  // Referring to GitHub OIDC claims.
+  // Look at documentation from your OIDC issuer for which claims are available.
+  local owner = std.get(claims, 'repository_owner');
+  local repository = std.get(claims, 'repository', '');
+
+  [
+    // Only some JWTs get access to `acme-shared`
+    if owner == 'acme' && repository != '' then {
+      path: '/releases/',
+      permissions: [ "r" ],
+    },
+  ]
+```
+
+</details>
+
+<details><summary>Grant conditional write access</summary>
+
+```jsonnet
+// you can define your own functions
+local lib = {
+  read(path):: { path: path, permissions: ['r'] },
+  write(path):: { path: path, permissions: ['r', 'w'] },
+};
+
+function(claims)
+  local owner = std.get(claims, 'repository_owner');
+  local repository = std.get(claims, 'repository', '');
+  local environment = std.get(claims, 'environment');
+
+  [
+    if owner == 'acme' && repository != '' then
+      lib.read('/releases/acme-shared/'),
+    if owner == 'acme' && repository != '' && environment == 'maven' then
+      lib.write('/releases/acme-shared/'),
+  ]
+```
+
+</details>
+
+<details><summary>Grant deeply nested permissions from owner and repository claims</summary>
+
+```jsonnet
+// Helpers to build the permission objects.
+local lib = {
+  read(path):: { path: path, permissions: ['r'] },
+  write(path):: { path: path, permissions: ['r', 'w'] },
+};
+
+function(claims)
+  local owner = std.get(claims, 'repository_owner');
+  local repository = std.get(claims, 'repository', '');
+  local repositoryParts = std.split(repository, '/');
+  // For "acme/Deploy-Tools", this becomes "Deploy-Tools".
+  local repositoryName = repositoryParts[std.length(repositoryParts) - 1];
+  // For "Deploy-Tools", this becomes "deploy-tools"
+  local repositoryNameLower = std.asciiLower(repositoryName);
+  local environment = std.get(claims, 'environment');
+
+  // with flattening, you can define a tree of permission grants
+  std.flattenDeepArray([
+    if owner == 'acme' && repository != '' then [
+      lib.read('/snapshots/'),
+      lib.read('/releases/com/%s/' % repositoryNameLower),
+      if environment == 'maven' then lib.write('/releases/com/%s/' % repositoryNameLower),
+
+      if repositoryName == 'Deploy-Tools' then [
+        lib.read('/releases/com/some-other-group/'),
+        if environment == 'maven' then lib.write('/releases/com/some-other-group/'),
+      ],
+    ],
+
+    if owner == 'platform' && repository != '' then [
+      lib.write('/releases/org/platform/'),
+    ],
+  ])
+```
+
+</details>
 
 ## Usage
 
@@ -400,7 +533,8 @@ Run it with `roboteer cleanup` subcommand.
 > Aside: in [the Helm chart](./helm/roboteer/README.md) we install
 > a CronJob that triggers the `roboteer cleanup` subcommand for you.
 
-This task will delete robot accounts from Harbor that are past their expiry.
+This task will delete robot accounts from Harbor/Reposilite
+that are past their expiry.
 
 Harbor robot accounts already have a concept of "expiry",
 but it has some drawbacks:

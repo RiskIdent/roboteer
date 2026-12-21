@@ -19,8 +19,8 @@ paths:
       operationId: postRobot
       summary: Create robot account
       description: >-
-        Use JWT to create a new robot account, e.g in Harbor.
-        Project, all-project, and system permissions are resolved by evaluating
+        Use JWT to create a new robot account, e.g in Harbor or Reposilite.
+        Permissions are resolved by evaluating
         the roboteer Jsonnet configuration with the JWT claims;
         the permissions cannot be selected by the client's HTTP request.
       security:
@@ -68,7 +68,7 @@ paths:
       operationId: deleteRobot
       summary: Delete robot account
       description: >-
-        Clean up robot account that you have created, e.g in Harbor.
+        Clean up robot account that you have created, e.g in Harbor or Reposilite.
         Robot accounts are automatically cleaned up,
         but best is to remove them immediately when you are done.
       security:
@@ -104,7 +104,7 @@ paths:
     get:
       operationId: getHealth
       summary: Health check
-      description: Checks that roboteer can reach the service, e.g Harbor.
+      description: Checks that roboteer can reach the service, e.g Harbor or Reposilite.
       security: []
       responses:
         "200":

@@ -1,4 +1,4 @@
-// Example config file.
+// Example config file for Harbor (--harbor-url).
 //
 // Must be a function taking the JWT claims, returning a list of permissions.
 // Null entries are dropped, so "if ... then ..." works without an "else".
