@@ -28,6 +28,8 @@ const (
 	// maxNameLen is one less than Reposilite's MAX_TOKEN_NAME, as Reposilite checks name.length < MAX_TOKEN_NAME.
 	maxNameLen    = 254
 	managedByName = "roboteer"
+
+	endpointToken = "api/tokens"
 )
 
 var (
@@ -112,7 +114,7 @@ func (c *Client) CreateRobot(ctx context.Context, robot backend.RobotCreate) (ba
 		ExpiresAt:   robot.Expiry.UTC().Truncate(time.Second),
 		Description: robot.RobotMetadata.String(), //nolint:staticcheck // want to be explicit that we take the String from the embedded metadata only
 	}
-	if err := c.do(ctx, http.MethodPut, "api/tokens/"+name, request, nil); err != nil {
+	if err := c.do(ctx, http.MethodPut, fmt.Sprintf("%s/%s", endpointToken, url.PathEscape(name)), request, nil); err != nil {
 		return backend.Robot{}, fmt.Errorf("create robot: %w", err)
 	}
 	return backend.Robot{
@@ -140,7 +142,7 @@ func (c *Client) GetRobot(ctx context.Context, id string) (backend.Robot, error)
 		return backend.Robot{}, backend.ErrRobotNotFound
 	}
 	var resp tokenDetails
-	if err := c.do(ctx, http.MethodGet, "api/tokens/"+id, nil, &resp); err != nil {
+	if err := c.do(ctx, http.MethodGet, fmt.Sprintf("%s/%s", endpointToken, url.PathEscape(id)), nil, &resp); err != nil {
 		if hasStatus(err, http.StatusForbidden) || hasStatus(err, http.StatusNotFound) {
 			return backend.Robot{}, backend.ErrRobotNotFound
 		}
@@ -153,7 +155,7 @@ func (c *Client) DeleteRobot(ctx context.Context, id string) error {
 	if !isValidName(id) {
 		return backend.ErrRobotNotFound
 	}
-	if err := c.do(ctx, http.MethodDelete, "api/tokens/"+id, nil, nil); err != nil {
+	if err := c.do(ctx, http.MethodDelete, fmt.Sprintf("%s/%s", endpointToken, url.PathEscape(id)), nil, nil); err != nil {
 		if hasStatus(err, http.StatusNotFound) {
 			return backend.ErrRobotNotFound
 		}
@@ -191,7 +193,7 @@ func (c *Client) Ping(ctx context.Context) error {
 // as Reposilite keeps expired tokens forever.
 func (c *Client) CleanupRobots(ctx context.Context, now time.Time) (int, error) {
 	var tokens []tokenDetails
-	if err := c.do(ctx, http.MethodGet, "api/tokens", nil, &tokens); err != nil {
+	if err := c.do(ctx, http.MethodGet, endpointToken, nil, &tokens); err != nil {
 		return 0, fmt.Errorf("list robots: %w", err)
 	}
 
