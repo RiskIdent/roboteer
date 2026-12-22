@@ -66,9 +66,6 @@ func (b *Backend) CreateRobot(ctx context.Context, robot backend.RobotCreate) (b
 
 	request := TokenCreateRequest{
 		Type: "PERSISTENT",
-		// Our own secret, as Reposilite generates a new one on every PUT without it.
-		// A retried PUT that overlaps a slow earlier attempt could otherwise
-		// leave the token with a different secret than the one we return.
 		Secret:      rand.Text(),
 		Routes:      robot.Permissions.(Permissions).routes(),
 		ExpiresAt:   robot.Expiry.UTC().Truncate(time.Second),

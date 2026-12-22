@@ -12,15 +12,10 @@ import (
 	"github.com/RiskIdent/roboteer/v2/internal/backend"
 )
 
-// FakeAPI mimics the quirks of Reposilite's token API:
-// PUT overwrites, names must be shorter than 255 characters,
-// and GET responds 403 for missing tokens.
 type FakeAPI struct {
 	tokens   map[string]TokenCreateRequest
 	requests int
-	// allTaken makes every token name look taken.
 	allTaken bool
-	// notManager makes the credentials lack the manager permission.
 	notManager bool
 }
 
