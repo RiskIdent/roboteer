@@ -1,30 +1,45 @@
 package main
 
 import (
+	"encoding/json"
 	"testing"
 
+	"github.com/RiskIdent/roboteer/v2/internal/backend"
 	"github.com/RiskIdent/roboteer/v2/internal/backend/harbor"
+	"github.com/RiskIdent/roboteer/v2/internal/backend/reposilite"
 	"github.com/RiskIdent/roboteer/v2/internal/config"
 )
 
-func TestExampleConfigIsValid(t *testing.T) {
-	cfg, err := config.Load("roboteer.jsonnet")
-	if err != nil {
-		t.Fatalf("roboteer.jsonnet is invalid:\n%s", err)
+func TestExampleConfigsAreValid(t *testing.T) {
+	tests := []struct {
+		file        string
+		environment string
+		parse       func([]json.RawMessage) (backend.Permissions, error)
+	}{
+		{"roboteer-harbor.jsonnet", "harbor", func(e []json.RawMessage) (backend.Permissions, error) { return harbor.ParsePermissions(e) }},
+		{"roboteer-reposilite.jsonnet", "maven", func(e []json.RawMessage) (backend.Permissions, error) { return reposilite.ParsePermissions(e) }},
 	}
-	entries, err := cfg.Evaluate(map[string]any{
-		"repository":       "acme/deploy-tools",
-		"repository_owner": "acme",
-		"environment":      "harbor",
-	})
-	if err != nil {
-		t.Fatalf("roboteer.jsonnet fails to evaluate:\n%s", err)
-	}
-	permissions, err := harbor.ParsePermissions(entries)
-	if err != nil {
-		t.Fatalf("roboteer.jsonnet returns invalid Harbor permissions:\n%s", err)
-	}
-	if permissions.IsZero() {
-		t.Fatal("roboteer.jsonnet grants no permissions to an acme repository")
+	for _, tt := range tests {
+		t.Run(tt.file, func(t *testing.T) {
+			cfg, err := config.Load(tt.file)
+			if err != nil {
+				t.Fatalf("%s is invalid:\n%s", tt.file, err)
+			}
+			entries, err := cfg.Evaluate(map[string]any{
+				"repository":       "acme/deploy-tools",
+				"repository_owner": "acme",
+				"environment":      tt.environment,
+			})
+			if err != nil {
+				t.Fatalf("%s fails to evaluate:\n%s", tt.file, err)
+			}
+			permissions, err := tt.parse(entries)
+			if err != nil {
+				t.Fatalf("%s returns invalid permissions:\n%s", tt.file, err)
+			}
+			if permissions.IsZero() {
+				t.Fatalf("%s grants no permissions to an acme repository", tt.file)
+			}
+		})
 	}
 }

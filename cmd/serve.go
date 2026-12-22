@@ -51,7 +51,8 @@ var serveCmd = &cobra.Command{
 	Use:   "serve",
 	Short: "Start the Roboteer robot account API.",
 	Long: `Starts the HTTP API. It validates OIDC tokens, evaluates the configured
-policy against their claims, and creates Harbor robot accounts.`,
+policy against their claims, and creates Harbor robot accounts or Reposilite
+access tokens.`,
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		ctx := cmd.Context()
 		opt, err := LoadServeOptions(cmd.Flags())

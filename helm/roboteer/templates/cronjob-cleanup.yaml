@@ -65,7 +65,7 @@ spec:
               imagePullPolicy: {{ .Values.image.pullPolicy }}
               args:
                 - cleanup
-                {{- range $flag := list "log-level" "log-format" "harbor-url" "harbor-username" }}
+                {{- range $flag := list "log-level" "log-format" "harbor-url" "harbor-username" "reposilite-url" "reposilite-username" }}
                 {{- with get $.Values.flags $flag }}
                 - --{{ $flag }}={{ . }}
                 {{- end }}
