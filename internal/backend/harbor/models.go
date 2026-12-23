@@ -17,8 +17,9 @@ func harborAccess(access Access) []*models.Access {
 		size += len(actions)
 	}
 	result := make([]*models.Access, 0, size)
-	for resource, actions := range access {
-		for _, action := range actions {
+	// Harbor locks database rows in this order, so it must be sorted to avoid deadlock errors in harbor.
+	for _, resource := range slices.Sorted(maps.Keys(access)) {
+		for _, action := range access[resource] {
 			result = append(result, &models.Access{
 				Resource: resource,
 				Action:   action,
