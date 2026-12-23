@@ -28,6 +28,23 @@ func TestHarborAccess(t *testing.T) {
 	}
 }
 
+func TestHarborAccessStableOrder(t *testing.T) {
+	access := Access{
+		"repository": {"push", "pull"}, // not sorted, to check that the order of actions is kept
+		"artifact":   {"read", "delete"},
+	}
+	want := []string{"artifact:read", "artifact:delete", "repository:push", "repository:pull"}
+	for i := range 1000 { // many times, as Go randomizes map iteration
+		var got []string
+		for _, item := range harborAccess(access) {
+			got = append(got, item.Resource+":"+item.Action)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("wrong access on call %d\nwant: %v\ngot:  %v", i, want, got)
+		}
+	}
+}
+
 func TestRobotPermissions(t *testing.T) {
 	got := robotPermissions(Permissions{
 		System: Access{"project": {"create"}},
