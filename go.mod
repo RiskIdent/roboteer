@@ -8,7 +8,7 @@ require (
 	github.com/go-logr/logr v1.4.4
 	github.com/go-openapi/runtime v0.33.6
 	github.com/go-openapi/strfmt v0.27.5
-	github.com/go-ozzo/ozzo-validation/v4 v4.5.0
+	github.com/go-ozzo/ozzo-validation/v4 v4.6.1
 	github.com/go-viper/mapstructure/v2 v2.5.0
 	github.com/goharbor/go-client v0.213.1
 	github.com/google/go-jsonnet v0.22.0
